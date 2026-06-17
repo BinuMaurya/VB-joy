@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Smart Core - Upload Post</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/fa-fallback.css">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    
+    <style>
+        :root {
+            --neon-red: #ff3d68;
+            --dark-bg: #0f0f0f;
+            --glass: rgba(255, 255, 255, 0.08);
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            background: var(--dark-bg);
+            color: white;
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .header {
+            width: 100%;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            border-bottom: 1px solid var(--border);
+            box-sizing: border-box;
+        }
+
+        .back-btn { font-size: 1.2rem; cursor: pointer; color: white; text-decoration: none; }
+
+        .upload-container {
+            width: 90%;
+            max-width: 400px;
+            margin-top: 30px;
+            background: var(--glass);
+            padding: 25px;
+            border-radius: 25px;
+            border: 1px solid var(--border);
+            text-align: center;
+        }
+
+        .preview-box {
+            width: 100%;
+            height: 250px;
+            border: 2px dashed var(--border);
+            border-radius: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #file-preview, #video-preview { width: 100%; height: 100%; object-fit: cover; display: none; }
+
+        input[type="file"] { display: none; }
+
+        .select-label {
+            background: var(--neon-red);
+            padding: 12px 25px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.3s;
+            display: inline-block;
+        }
+
+        textarea {
+            width: 100%;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 15px;
+            color: white;
+            margin: 20px 0;
+            resize: none;
+            box-sizing: border-box;
+        }
+
+        .post-btn {
+            width: 100%;
+            background: var(--neon-red);
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 15px;
+            border-radius: 12px;
+            color: white;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 10px 20px rgba(255, 61, 104, 0.3);
+        }
+
+        .post-btn:disabled { background: #555; cursor: not-allowed; }
+
+        .spinner {
+            display: none;
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <a href="index.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i></a>
+        <h2 style="margin: 0; font-size: 1.2rem;">Create New Post</h2>
+        <a href="upload.html" class="nav-link">
+        <i class="fa-solid fa-square-plus"></i> </a>
+    </div>
+
+
+    <div class="upload-container">
+        <form id="uploadForm">
+            <div class="preview-box" id="drop-zone">
+                <i class="fa-solid fa-cloud-arrow-up" id="upload-icon" style="font-size: 3rem; color: #444;"></i>
+                <img id="file-preview" src="" alt="Preview">
+                <video id="video-preview" controls></video>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                <label for="postMedia" class="select-label">Choose from Device</label>
+                <span style="font-size: 11px; color: #666;">— OR —</span>
+                <input type="text" id="externalUrl" name="mediaUrl" placeholder="Paste Google Photos / Image Link" 
+                    style="width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 12px; padding: 12px; color: white; box-sizing: border-box; font-size: 13px;"
+                    oninput="previewExternalUrl(this.value)">
+            </div>
+            <input type="file" id="postMedia" name="media" accept="image/*,video/*">
+
+            <label style="display:block; margin-top:15px; text-align:left; font-size:11px; color:#888;">CONTENT TYPE / TALENT</label>
+            <select id="talentCategory" style="width:100%; background:rgba(0,0,0,0.3); border:1px solid var(--border); border-radius:12px; padding:12px; color:white; margin-bottom:15px; box-sizing:border-box;">
+                <option value="none">Shopping / Product</option>
+                <option value="singing">🎤 Singing / Music</option>
+                <option value="dancing">💃 Dancing / Performance</option>
+                <option value="teaching">📚 Teaching / Tutorial</option>
+            </select>
+
+            <textarea id="postCaption" name="caption" rows="3" placeholder="Write a caption... #local #reels"></textarea>
+            <button type="button" onclick="generateAICaption()" style="background:var(--glass); border:1px solid var(--neon-blue); color:var(--neon-blue); padding:5px 15px; border-radius:10px; font-size:11px; margin-bottom:15px; cursor:pointer; width: 100%;">✨ Generate AI Caption</button>
+            
+            <label style="display:block; text-align:left; font-size:11px; color:#888; margin-bottom:5px;">ITEM DETAILS (PRICE IS MUST FOR SHOPPING)</label>
+            <input type="text" id="productName" placeholder="Product Name (e.g. Nike Shoes)" 
+                style="width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 12px; padding: 12px; color: white; margin-bottom: 10px; box-sizing: border-box;">
+            <input type="number" id="productPrice" placeholder="Price (₹)" 
+                style="width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 12px; padding: 12px; color: white; margin-bottom: 10px; box-sizing: border-box;">
+            
+            <button type="submit" class="post-btn" id="submitBtn">
+                <span id="btnText">SHARE POST</span>
+                <div class="spinner" id="uploadSpinner"></div>
+            </button>
+        </form>
+    </div>
+<script>
+    const API_BASE = "http://localhost:5002";
+    const fileInput = document.getElementById('postMedia');
+    const imgPreview = document.getElementById('file-preview');
+    const vidPreview = document.getElementById('video-preview');
+    const uploadIcon = document.getElementById('upload-icon');
+    let currentVideoURL = null;
+
+    // 1. Improved Preview Logic
+    fileInput.addEventListener('change', function() {
+        const file = this.files[0];
+        if (!file) return;
+
+        // Size check (Max 50MB)
+        if (file.size > 50 * 1024 * 1024) {
+            alert("File is too large! Max limit is 50MB.");
+            this.value = "";
+            return;
+        }
+
+        // Clean up old video URL to prevent memory leaks
+        if (currentVideoURL) URL.revokeObjectURL(currentVideoURL);
+
+        uploadIcon.style.display = 'none';
+
+        if (file.type.startsWith('image/')) {
+            vidPreview.style.display = 'none';
+            imgPreview.style.display = 'block';
+            const reader = new FileReader();
+            reader.onload = e => imgPreview.src = e.target.result;
+            reader.readAsDataURL(file);
+            document.getElementById('externalUrl').value = ""; // Clear URL if file chosen
+        } else if (file.type.startsWith('video/')) {
+            imgPreview.style.display = 'none';
+            vidPreview.style.display = 'block';
+            currentVideoURL = URL.createObjectURL(file);
+            vidPreview.src = currentVideoURL;
+        }
+    });
+
+    // 1.1 Preview External URL Logic
+    function previewExternalUrl(url) {
+        if (!url || url.trim() === "") {
+            imgPreview.style.display = 'none';
+            vidPreview.style.display = 'none';
+            uploadIcon.style.display = 'block';
+            return;
+        }
+        
+        uploadIcon.style.display = 'none';
+        const isVid = url.toLowerCase().includes('.mp4') || url.toLowerCase().includes('video');
+        
+        if (isVid) {
+            imgPreview.style.display = 'none';
+            vidPreview.style.display = 'block';
+            vidPreview.src = url;
+        } else {
+            vidPreview.style.display = 'none';
+            imgPreview.style.display = 'block';
+            imgPreview.src = url;
+        }
+    }
+
+    // Update UI when category changes
+    document.getElementById('talentCategory').addEventListener('change', function() {
+        const priceInput = document.getElementById('productPrice');
+        if (this.value === 'none') {
+            priceInput.placeholder = "Price (₹) * MANDATORY";
+            priceInput.style.border = "1px solid var(--neon-red)";
+        } else {
+            priceInput.placeholder = "Price (₹) (Optional)";
+            priceInput.style.border = "1px solid var(--border)";
+        }
+    });
+
+    // 2. Submit Logic
+    document.getElementById('uploadForm').addEventListener('submit', handlePostUpload);
+
+    async function handlePostUpload(event) {
+        event.preventDefault();
+        
+        const userData = JSON.parse(localStorage.getItem('user'));
+        if (!userData) {
+            alert("Session expired. Please login again.");
+            window.location.href = 'login.html';
+            return;
+        }
+
+        const btn = document.getElementById('submitBtn');
+        const mediaFile = fileInput.files[0];
+        const externalUrl = document.getElementById('externalUrl').value;
+        const priceValue = document.getElementById('productPrice').value;
+        const category = document.getElementById('talentCategory').value;
+
+        // Check if either file or link is present
+        if (!mediaFile && (!externalUrl || externalUrl.trim() === "")) {
+            return alert("Kripya photo select karein ya Google Photos ka link paste karein! 📸");
+        }
+
+        // Mandatory Price check for Shopping category
+        if (category === 'none' && (!priceValue || parseFloat(priceValue) <= 0)) {
+            return alert("Shopping / Product category ke liye price (daam) likhna zaroori hai! 💰");
+        }
+        
+        document.getElementById('btnText').innerText = "⏳ UPLOADING TO CORE...";
+        document.getElementById('uploadSpinner').style.display = 'block';
+        btn.disabled = true;
+
+        const formData = new FormData();
+        if (mediaFile) formData.append('media', mediaFile);
+        formData.append('mediaUrl', externalUrl || ""); // Send URL if file not present
+        formData.append('caption', document.getElementById('postCaption').value);
+        formData.append('productName', document.getElementById('productName').value || "");
+        formData.append('price', priceValue || 0);
+        formData.append('talentCategory', document.getElementById('talentCategory').value);
+        
+        // Correct User Data Mapping
+        formData.append('userId', userData._id || userData.id);
+        formData.append('username', userData.username || userData.name);
+        formData.append('userPic', userData.profilePic || "");
+
+        // Improved video detection for links
+        const isVideo = mediaFile ? 
+            mediaFile.type.startsWith('video') : 
+            (externalUrl.toLowerCase().includes('.mp4') || externalUrl.toLowerCase().includes('video'));
+            
+        formData.append('type', isVideo ? 'reel' : 'post');
+
+        try {
+            const res = await fetch(`${API_BASE}/api/posts/create`, {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await res.json();
+
+            if(data.success) {
+                alert(isVideo ? "Reel Live Successfully! 🎬" : "Post Live Successfully! 📸");
+                window.location.href = isVideo ? 'reels.html' : 'index.html';
+            } else {
+                alert("Upload failed: " + data.message);
+            }
+        } catch (err) {
+            console.error(err);
+            alert("Network Error! Check if server is running or file is too large.");
+        } finally {
+            document.getElementById('btnText').innerText = "SHARE POST";
+            document.getElementById('uploadSpinner').style.display = 'none';
+            btn.disabled = false;
+        }
+    }
+
+    function generateAICaption() {
+        const name = document.getElementById('productName').value;
+        const category = document.getElementById('talentCategory').value;
+        const captionArea = document.getElementById('postCaption');
+
+        if (!name && category === 'none') {
+            alert("Please enter product name or select talent category first!");
+            return;
+        }
+
+        const suggestions = {
+            none: `Check out this amazing ${name}! Limited stock available at Smart Core. 🔥 #hyperlocal #shopping`,
+            singing: `Enjoying this musical moment! 🎤 Let me know how it sounds in the comments. #talent #singing #music`,
+            dancing: `Dance is the language of the soul! 💃 Rate this performance 1-10. #dance #talent`,
+            teaching: `Learning made easy! 📚 Hope this helps you guys. Save it for later! #education #tutorial`
+        };
+        captionArea.value = suggestions[category] || suggestions.none;
+    }
+</script>
+</body>
+</html>

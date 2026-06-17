@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>My Activity - Smart Core</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/fa-fallback.css">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <style>
+        :root {
+            --neon-red: #ff4d6d;
+            --neon-blue: #00f2ff;
+            --dark-bg: #000000;
+            --glass: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.1);
+            --gold: #ffb800;
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: white;
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            padding: 20px;
+            padding-bottom: 100px;
+        }
+
+        header { display: flex; align-items: center; margin-bottom: 25px; padding-top: 10px; }
+        header i { font-size: 20px; cursor: pointer; margin-right: 15px; color: var(--neon-red); }
+
+        /* Wallet Card - Glassmorphism */
+        .coin-card {
+            background: linear-gradient(135deg, rgba(255, 77, 109, 0.1), rgba(0, 0, 0, 1));
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 22px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.8);
+            backdrop-filter: blur(10px);
+        }
+
+        .coin-card h1 { margin: 5px 0 0 0; color: var(--gold); font-size: 28px; font-weight: 800; }
+        
+        /* Order Cards */
+        .order-card {
+            background: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        .order-card:active { transform: scale(0.98); background: rgba(255,255,255,0.08); }
+
+        .status-badge {
+            padding: 6px 14px;
+            border-radius: 50px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .status-pending { background: rgba(255, 184, 0, 0.15); color: var(--gold); }
+        .status-shipped { background: rgba(0, 242, 255, 0.15); color: var(--neon-blue); }
+        .status-delivered { background: rgba(0, 255, 127, 0.15); color: #00ff7f; }
+
+        .order-id { font-size: 11px; color: #666; font-weight: 600; margin-bottom: 5px; }
+        .product-name { font-size: 16px; font-weight: 600; margin-bottom: 8px; color: #fff; }
+        .price { color: var(--neon-red); font-weight: 800; font-size: 18px; }
+
+        /* Bottom Navbar Ke Liye CSS */
+        .bottom-nav {
+            position: fixed; bottom: 0; left:0; width: 100%; 
+            background: rgba(0,0,0,0.8); backdrop-filter: blur(20px);
+            display: flex; justify-content: space-around;
+            padding: 15px 0; border-top: 1px solid var(--border); z-index: 1000;
+        }
+        .nav-item { color: #fff; font-size: 22px; opacity: 0.4; transition: 0.3s; }
+        .nav-active { opacity: 1; color: var(--neon-red); }
+
+        /* Loading Spinner */
+        .loader {
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top: 3px solid var(--neon-red);
+            border-radius: 50%; width: 25px; height: 25px;
+            animation: spin 1s linear infinite; margin: 20px auto;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <header>
+        <i class="fa-solid fa-arrow-left" onclick="history.back()"></i>
+        <h2 style="margin:0; font-weight: 800;">My Activity</h2>
+    </header>
+
+    <div class="coin-card" onclick="window.location.href='wallet.html'">
+        <div>
+            <p style="margin:0; font-size: 12px; color: #aaa; font-weight: 600;">COIN BALANCE</p>
+            <h1>🪙 <span id="userCoins">0</span></h1>
+        </div>
+        <div style="text-align: right;">
+            <i class="fa-solid fa-chevron-right" style="color: #444;"></i>
+        </div>
+    </div>
+
+    <h3 style="font-size: 13px; margin-bottom: 20px; color: #888; letter-spacing: 1px; text-transform: uppercase;">Recent Orders</h3>
+    
+    <div id="ordersList">
+        <div class="loader"></div>
+    </div>
+
+    <div class="bottom-nav">
+        <a href="index.html" class="nav-item"><i class="fa-solid fa-house"></i></a>
+        <a href="smart-search.html" class="nav-item"><i class="fa-solid fa-magnifying-glass"></i></a>
+        <a href="seller-post.html" class="nav-item"><i class="fa-solid fa-plus-square"></i></a>
+        <a href="orders.html" class="nav-item nav-active"><i class="fa-solid fa-bag-shopping"></i></a>
+        <a href="profile.html" class="nav-item"><i class="fa-solid fa-user"></i></a>
+    </div>
+
+    <script>
+        const API_BASE = "http://localhost:5002";
+        const user = JSON.parse(localStorage.getItem('user'));
+
+        async function initActivity() {
+    if (!user) {
+        window.location.href = "login.html";
+        return;
+    }
+
+    try {
+        // 1. Fetch Wallet Balance
+        const userRes = await fetch(`${API_BASE}/api/wallet/balance/${user._id || user.id}`);
+        const walletData = await userRes.json();
+        // 10 coins = 1 Rupee logic
+        document.getElementById('userCoins').innerText = (walletData.balance || 0) * 10;
+
+        // 2. Fetch User Orders (Route match check: /api/orders/user/)
+        const res = await fetch(`${API_BASE}/api/orders/user/${user._id || user.id}`);
+        const orders = await res.json();
+        
+        renderOrders(orders);
+    } catch (err) {
+        console.error(err);
+        document.getElementById('ordersList').innerHTML = `<p style="color:#666; text-align:center; padding:20px;">Unable to load activity. Server might be down.</p>`;
+    }
+}
+
+        function renderOrders(orders) {
+            const container = document.getElementById('ordersList');
+            if (!orders || orders.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align:center; padding:50px;">
+                        <i class="fa-solid fa-box-open" style="font-size:50px; color:#222; margin-bottom:15px;"></i>
+                        <p style="color:#555;">No orders found</p>
+                    </div>`;
+                return;
+            }
+
+            // Sort by latest
+            orders.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+            container.innerHTML = orders.map(order => {
+                const status = (order.status || 'pending').toLowerCase();
+                const orderDate = new Date(order.createdAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
+                
+                return `
+                    <div class="order-card" onclick="window.location.href='track-order.html?id=${order._id}'">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px;">
+                            <div>
+                                <div class="order-id">ORD-${order._id.slice(-6).toUpperCase()}</div>
+                                <div class="product-name">${order.productName || 'Smart Item'}</div>
+                            </div>
+                            <span class="status-badge status-${status}">${status}</span>
+                        </div>
+                        
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:15px;">
+                            <div class="price">₹${order.totalAmount}</div>
+                            <div style="font-size:11px; color:#555;">${orderDate} • <span style="color:var(--neon-blue)">Track Order</span></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.onload = initActivity;
+    </script>
+</body>
+</html>

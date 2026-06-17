@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Orders - Smart Core</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-red: #ff4d6d;
+            --neon-blue: #00f2ff;
+            --dark-bg: #050505;
+            --card-bg: #12121a;
+            --border: rgba(255, 255, 255, 0.08);
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: white;
+            font-family: 'Poppins', sans-serif;
+            margin: 0; padding-bottom: 80px;
+        }
+
+        .header {
+            padding: 20px;
+            background: var(--card-bg);
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center;
+            position: sticky; top: 0; z-index: 100;
+        }
+
+        .container { padding: 15px; }
+
+        .order-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Status Indicator Line */
+        .order-card::before {
+            content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+        }
+        .status-pending::before { background: #ffc107; }
+        .status-packing::before { background: #00f2ff; }
+        .status-shipped::before { background: #00ff7f; }
+        .status-rejected::before { background: #ff4d6d; }
+
+        .order-info { display: flex; justify-content: space-between; margin-bottom: 10px; }
+        .product-name { font-weight: 700; font-size: 16px; margin: 0; }
+        .price { color: var(--neon-red); font-weight: 700; }
+
+        .status-text {
+            font-size: 11px; font-weight: 800; text-transform: uppercase;
+            padding: 4px 10px; border-radius: 50px; background: rgba(255,255,255,0.05);
+        }
+
+        .tracking-bar {
+            display: flex; justify-content: space-between; margin-top: 20px;
+            padding: 10px 0; border-top: 1px solid var(--border);
+        }
+        .step { font-size: 10px; color: #555; text-align: center; flex: 1; }
+        .step.active { color: var(--neon-blue); font-weight: bold; }
+
+        .btn-chat {
+            width: 100%; padding: 10px; margin-top: 10px;
+            background: rgba(0, 242, 255, 0.1); border: 1px solid var(--neon-blue);
+            color: var(--neon-blue); border-radius: 10px; font-weight: 600; cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <span onclick="history.back()" style="cursor:pointer; margin-right:15px;">⬅️</span>
+        <h2 style="margin:0; font-size:18px;">My Shopping Bag</h2>
+    </div>
+
+    <div class="container" id="ordersList">
+        </div>
+        // tracking-bar waale div mein ye condition add karein
+${order.status !== 'rejected' ? `
+    <div class="tracking-bar">
+        <div class="step ${['pending','packing','shipped'].includes(order.status)?'active':''}">Ordered</div>
+        <div class="step ${['packing','shipped'].includes(order.status)?'active':''}">Packing</div>
+        <div class="step ${['shipped'].includes(order.status)?'active':''}">Shipped</div>
+    </div>
+` : `<p style="color:var(--neon-red); font-size:12px; text-align:center; margin-top:10px; font-weight:bold;">This order was cancelled/rejected.</p>`}
+
+<script>
+    const API_BASE = "http://localhost:5002";
+    const user = JSON.parse(localStorage.getItem('user'));
+
+    async function fetchMyOrders() {
+        const container = document.getElementById('ordersList');
+        if (!user) {
+            container.innerHTML = "<p style='text-align:center;'>Please login to see orders.</p>";
+            return;
+        }
+
+        try {
+            // Backend route to get orders by Buyer ID
+            const res = await fetch(`${API_BASE}/api/orders/buyer/${user._id || user.id}`);
+            const orders = await res.json();
+
+            if (orders.length === 0) {
+                container.innerHTML = "<div style='text-align:center; padding-top:100px; opacity:0.5;'><h3>No orders yet!</h3><p>Start shopping from the feed.</p></div>";
+                return;
+            }
+
+            container.innerHTML = orders.map(order => `
+                <div class="order-card status-${order.status}">
+                    <div class="order-info">
+                        <div>
+                            <p class="product-name">${order.productName}</p>
+                            <small style="color:#777">Order ID: #${order._id.slice(-6).toUpperCase()}</small>
+                        </div>
+                        <div class="price">₹${order.totalAmount}</div>
+                    </div>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span class="status-text">${order.status}</span>
+                        <small style="color:#555">${new Date(order.createdAt).toLocaleDateString()}</small>
+                    </div>
+
+                    <div class="tracking-bar">
+                        <div class="step ${['pending','packing','shipped'].includes(order.status)?'active':''}">Ordered</div>
+                        <div class="step ${['packing','shipped'].includes(order.status)?'active':''}">Packing</div>
+                        <div class="step ${['shipped'].includes(order.status)?'active':''}">Shipped</div>
+                    </div>
+
+                    <button class="btn-chat" onclick="window.location.href='private-chat.html?id=${order.sellerId}'">
+                        Contact Seller
+                    </button>
+                </div>
+            `).join('');
+
+        } catch (err) {
+            container.innerHTML = "<p style='color:red; text-align:center;'>Failed to load orders.</p>";
+        }
+    }
+
+    window.onload = fetchMyOrders;
+</script>
+</body>
+</html>

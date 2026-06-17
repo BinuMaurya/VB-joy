@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inbox - Smart Core</title>
+    <style>
+        body { background: #0f0f15; color: white; font-family: sans-serif; margin: 0; }
+        .header { padding: 20px; display: flex; justify-content: space-between; font-weight: bold; border-bottom: 1px solid #222; }
+        .chat-list { padding: 10px; }
+        .chat-item { display: flex; align-items: center; gap: 15px; padding: 15px; border-radius: 10px; cursor: pointer; }
+        .chat-item:hover { background: #1c1c24; }
+        .avatar { width: 55px; height: 55px; border-radius: 50%; background: #333; }
+        .chat-info { flex: 1; }
+        .chat-info h4 { margin: 0; font-size: 15px; }
+        .chat-info p { margin: 5px 0 0; font-size: 13px; color: #888; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+        .time { font-size: 11px; color: #555; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <span>←</span>
+        <span id="userNameHeader">My Inbox</span>
+        <span>📝</span>
+    </div>
+
+    <div class="chat-list" id="inboxList">
+        </div>
+
+    <script>
+        const API_BASE = "http://localhost:5002";
+        const user = JSON.parse(localStorage.getItem('user'));
+
+        async function loadInbox() {
+            const listDiv = document.getElementById('inboxList');
+            
+            if (!user) {
+                listDiv.innerHTML = "<p style='text-align:center; margin-top:20px; color:red;'>❌ Please login first!</p>";
+                setTimeout(() => location.href = 'login.html', 2000);
+                return;
+            }
+
+            if(user) document.getElementById('userNameHeader').innerText = user.username || "My Inbox";
+
+            try {
+                const userId = user._id || user.id;
+                const res = await fetch(`${API_BASE}/api/chat/inbox/${userId}`);
+                
+                if (!res.ok) throw new Error(`Server Error: ${res.status}`);
+                
+                const chats = await res.json();
+
+                if (!chats || chats.length === 0) {
+                    listDiv.innerHTML = "<p style='text-align:center; margin-top:20px; color:#555;'>No messages yet.</p>";
+                    return;
+                }
+
+                listDiv.innerHTML = chats.map(chat => `
+                    <div class="chat-item" onclick="location.href='chats.html?id=${chat.partnerId}'">
+                        <div class="avatar">
+                            <img src="${chat.partnerDetails.profilePic ? API_BASE + chat.partnerDetails.profilePic : 'https://ui-avatars.com/api/?name=' + chat.partnerDetails.name}" 
+                                 style="width:100%; height:100%; border-radius:50%; object-fit:cover;" onerror="this.src='https://ui-avatars.com/api/?name=${chat.partnerDetails.name}'">
+                        </div>
+                        <div class="chat-info">
+                            <h4>${chat.partnerDetails.name}</h4>
+                            <p>${chat.lastMessage}</p>
+                        </div>
+                        <div class="time">${new Date(chat.time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
+                    </div>
+                `).join('');
+
+            } catch (err) {
+                console.error("Error loading inbox:", err);
+                listDiv.innerHTML = `<p style='text-align:center; color:red; margin-top:20px;'>❌ Server Offline or Error</p>
+                                    <p style='text-align:center; color:#888; font-size:12px;'>${err.message}</p>
+                                    <p style='text-align:center; color:#888; font-size:12px;'>Make sure server is running on port 5001</p>`;
+            }
+        }
+
+        window.onload = loadInbox;
+    </script>
+</body>
+</html>

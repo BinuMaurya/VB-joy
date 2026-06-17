@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Smart Search</title>
+  <link rel="stylesheet" href="styles.css">
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      padding-bottom: 50px;
+    }
+
+    header {
+      background: #111;
+      color: #fff;
+      padding: 15px;
+      text-align: center;
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    .search-box {
+      margin: 20px;
+      display: flex;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+
+    .search-box input {
+      flex: 1;
+      padding: 15px;
+      border: none;
+      font-size: 16px;
+      outline: none;
+    }
+
+    .search-box button {
+      background: #111;
+      color: #fff;
+      padding: 15px;
+      font-size: 16px;
+      border: none;
+      cursor: pointer;
+    }
+
+    .ai-title {
+      margin: 10px 20px;
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    .ai-suggestions {
+      margin: 0 20px;
+    }
+
+    .suggestion {
+      background: #fff;
+      padding: 12px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .suggestion:hover {
+      background: #eaeaea;
+    }
+
+    .category-box {
+      margin: 25px 20px;
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    .category-box h3 {
+      margin: 0 0 10px;
+    }
+
+    .category-list span {
+      display: inline-block;
+      background: #111;
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 20px;
+      margin: 5px 5px 0 0;
+      font-size: 14px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>AI Smart Search</header>
+
+  <div class="search-box">
+    <input id="searchInput" type="text" placeholder="Search anything...">
+    <button onclick="runAISearch()">Search</button>
+  </div>
+
+  <div class="ai-title">AI Suggestions:</div>
+  
+  <div class="ai-suggestions" id="suggestions">
+    <div class="suggestion">Smartphones under ₹10,000</div>
+    <div class="suggestion">Winter Clothes</div>
+    <div class="suggestion">Beauty Products</div>
+    <div class="suggestion">Home Decor Items</div>
+  </div>
+
+  <div class="category-box" id="aiCategory" style="display:none;">
+    <h3>Detected Category</h3>
+    <div id="categoryName" style="font-size:18px; font-weight:bold; margin-bottom:10px;"></div>
+
+    <h4>Related Categories</h4>
+    <div class="category-list" id="relatedCat"></div>
+  </div>
+
+  <script>
+const API_BASE = "http://localhost:5002"; 
+
+async function runAISearch() {
+    let input = document.getElementById("searchInput").value;
+    if (!input) return;
+
+    const btn = document.querySelector(".search-box button");
+    const aiCategoryBox = document.getElementById("aiCategory");
+    const categoryName = document.getElementById("categoryName");
+    const relatedList = document.getElementById("relatedCat");
+
+    btn.innerText = "Analyzing...";
+    btn.disabled = true;
+
+    try {
+        const res = await fetch(`${API_BASE}/api/ai/classify`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ query: input })
+        });
+
+        const data = await res.json();
+        
+        if (data.detected) {
+            categoryName.innerText = data.detected;
+            aiCategoryBox.style.display = "block";
+            
+            // Related categories UI update
+            relatedList.innerHTML = `
+                <span>Best Sellers</span> 
+                <span>Latest Deals</span> 
+                <span>Trending in ${data.detected}</span>
+            `;
+            
+            console.log("AI Detected Category:", data.detected);
+        }
+    } catch (err) {
+        console.error("AI Search Error:", err);
+        alert("Server is sleeping or unreachable. Try again in 30 seconds.");
+    } finally {
+        btn.innerText = "Search";
+        btn.disabled = false;
+    }
+}
+
+// Suggestions click handler
+document.querySelectorAll('.suggestion').forEach(item => {
+    item.addEventListener('click', () => {
+        document.getElementById("searchInput").value = item.innerText;
+        runAISearch();
+    });
+});
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register Shop - Smart Core</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        :root {
+            --neon-red: #ff4d6d;
+            --neon-blue: #00f2ff;
+            --dark-bg: #0f0f15;
+            --glass: rgba(255, 255, 255, 0.05);
+        }
+        body {
+            background: radial-gradient(circle at top right, #1a1a2e, #0f0f15);
+            font-family: 'Poppins', sans-serif;
+            color: white;
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; margin: 0; padding: 20px;
+        }
+        .registration-container {
+            width: 100%; max-width: 450px;
+            padding: 30px; background: var(--glass);
+            backdrop-filter: blur(15px); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 25px; box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+            box-sizing: border-box;
+        }
+        h2 { text-align: center; color: var(--neon-red); margin-bottom: 20px; }
+        
+        #map {
+            width: 100%; height: 200px;
+            border-radius: 15px; margin-bottom: 15px;
+            border: 1px solid var(--neon-blue);
+        }
+
+        input, textarea {
+            width: 100%; padding: 12px; margin-bottom: 12px;
+            background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px; color: white; box-sizing: border-box; outline: none;
+        }
+        input:focus { border-color: var(--neon-blue); }
+
+        .location-status {
+            font-size: 11px; color: var(--neon-blue);
+            margin-bottom: 15px; text-align: center;
+        }
+
+        .btn {
+            width: 100%; padding: 15px;
+            background: linear-gradient(90deg, #ff4d6d, #ff758c);
+            border: none; border-radius: 50px; color: white;
+            font-weight: bold; cursor: pointer; transition: 0.3s;
+        }
+        .btn-secondary {
+            background: rgba(255,255,255,0.1); margin-bottom: 10px; font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="registration-container">
+    <h2>🚀 Setup Your Shop</h2>
+    
+    <p style="font-size: 12px; color: #888; text-align: center; margin-bottom: 15px;">
+        Pin your shop on the map so customers can find you nearby.
+    </p>
+
+    <div id="map"></div>
+    <div class="location-status" id="locStatus">📍 Location: Not Set (Click map to pin)</div>
+
+    <button class="btn btn-secondary" onclick="getCurrentLocation()">📍 Get My Current Location</button>
+
+    <form id="shopRegisterForm">
+        <input type="text" id="shopName" placeholder="Shop Name" required>
+        <input type="text" id="category" placeholder="Category (e.g. Cafe, Boutique)" required>
+        <textarea id="address" placeholder="Full Business Address" rows="2" required></textarea>
+        <input type="email" id="email" placeholder="Business Email" required>
+        <input type="text" id="phone" placeholder="Phone Number" required>
+        
+        <input type="hidden" id="lat">
+        <input type="hidden" id="lng">
+
+        <button type="submit" class="btn">Launch My Shop</button>
+    </form>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    let map, marker;
+    const API_BASE = "http://localhost:5002";
+
+    // Icon fix
+    delete L.Icon.Default.prototype._getIconUrl;
+    L.Icon.Default.mergeOptions({
+        iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.3.1/images/marker-icon-2x.png',
+        iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.3.1/images/marker-icon.png',
+        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.3.1/images/marker-shadow.png',
+    });
+
+    function initMap() {
+        const defaultLat = 19.0760; // Mumbai (Example center)
+        const defaultLng = 72.8777;
+
+        map = L.map('map').setView([defaultLat, defaultLng], 12);
+
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        map.on('click', (e) => updateMarker(e.latlng.lat, e.latlng.lng));
+    }
+
+    function updateMarker(lat, lng) {
+        if (marker) map.removeLayer(marker);
+        marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+        
+        // Form hidden inputs update
+        document.getElementById('lat').value = lat;
+        document.getElementById('lng').value = lng;
+        
+        const status = document.getElementById('locStatus');
+        status.innerText = `📍 Location Set: ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+        status.style.color = "#00ff7f";
+
+        // Drag end par bhi coordinates update hon
+        marker.on('dragend', function(event) {
+            const position = marker.getLatLng();
+            updateMarker(position.lat, position.lng);
+        });
+    }
+
+    async function getCurrentLocation() {
+        const status = document.getElementById('locStatus');
+        status.innerText = "🛰️ Locating you...";
+        
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition((pos) => {
+                const { latitude, longitude } = pos.coords;
+                map.setView([latitude, longitude], 16);
+                updateMarker(latitude, longitude);
+            }, () => {
+                alert("Location access denied. Please pin manually.");
+                status.innerText = "📍 Manual Pin Required";
+            });
+        }
+    }
+
+    document.getElementById('shopRegisterForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const user = JSON.parse(localStorage.getItem('user'));
+        const lat = document.getElementById('lat').value;
+        const lng = document.getElementById('lng').value;
+
+        if(!lat || !lng) return alert("Please pin your shop on the map!");
+
+        const shopData = {
+            userId: user._id || user.id,
+            name: document.getElementById('shopName').value,
+            category: document.getElementById('category').value,
+            address: document.getElementById('address').value,
+            email: document.getElementById('email').value,
+            phone: document.getElementById('phone').value,
+            location: {
+                type: "Point",
+                coordinates: [parseFloat(lng), parseFloat(lat)]
+            }
+        };
+
+        const btn = e.target.querySelector('button[type="submit"]');
+        btn.innerText = "Launching...";
+        btn.disabled = true;
+
+        try {
+            const res = await fetch(`${API_BASE}/api/shops/register`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(shopData)
+            });
+
+            if(res.ok) {
+                const data = await res.json();
+                alert("Shop Launch Successful! 🚀");
+                user.isSeller = true;
+                user.shopId = data.shopId; // Backend se aane wali ID save karein
+                localStorage.setItem('user', JSON.stringify(user));
+                window.location.href = `seller-studio.html?shopId=${data.shopId}`; 
+            } else {
+                const err = await res.json();
+                alert(err.message || "Registration failed.");
+            }
+        } catch (err) { alert("Server error. Please try again."); }
+        finally { btn.innerText = "Launch My Shop"; btn.disabled = false; }
+    };
+
+    window.onload = initMap;
+</script>
+</body>
+</html>

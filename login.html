@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Login - Smart Core Premium</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --neon-red: #ff3d68;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            background: radial-gradient(circle at top right, #1a1a2e, #0f0f0f);
+            color: white;
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .login-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            padding: 40px;
+            border-radius: 30px;
+            border: 1px solid var(--border);
+            width: 90%;
+            max-width: 380px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+            text-align: center;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .brand-logo { font-size: 2.5rem; margin-bottom: 10px; filter: drop-shadow(0 0 10px var(--neon-red)); }
+        h2 { margin-bottom: 30px; font-weight: 700; letter-spacing: 1px; font-size: 1.5rem; }
+        h2 span { color: var(--neon-red); }
+
+        .input-group { text-align: left; margin-bottom: 20px; }
+        label { display: block; font-size: 11px; color: #888; margin-bottom: 8px; margin-left: 5px; font-weight: 600; text-transform: uppercase; }
+        
+        input {
+            width: 100%;
+            padding: 15px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            color: white;
+            outline: none;
+            box-sizing: border-box;
+            transition: 0.3s;
+            font-family: inherit;
+        }
+
+        input:focus { border-color: var(--neon-red); background: rgba(255,255,255,0.1); box-shadow: 0 0 15px rgba(255, 61, 104, 0.1); }
+
+        .btn-login {
+            width: 100%;
+            padding: 16px;
+            background: var(--neon-red);
+            border: none;
+            border-radius: 15px;
+            color: white;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            box-shadow: 0 10px 20px rgba(255, 61, 104, 0.3);
+            margin-top: 10px;
+            transition: 0.3s;
+        }
+
+        .btn-login:hover { transform: translateY(-2px); box-shadow: 0 15px 25px rgba(255, 61, 104, 0.4); }
+        .btn-login:disabled { background: #444; cursor: not-allowed; box-shadow: none; }
+
+        .footer-text { margin-top: 25px; font-size: 13px; color: #888; }
+        .footer-text a { color: var(--neon-red); text-decoration: none; font-weight: 600; }
+    </style>
+</head>
+<body>
+
+    <div class="login-card">
+        <div class="brand-logo">🛡️</div>
+        <h2>SMART <span>CORE</span></h2>
+
+        <div class="input-group">
+            <label>Email Address</label>
+            <input id="login-email" type="email" placeholder="name@example.com" required />
+        </div>
+
+        <div class="input-group">
+            <label>Password</label>
+            <input id="login-password" type="password" placeholder="••••••••" required />
+        </div>
+
+        <button id="login-btn" class="btn-login">Unlock Access</button>
+
+        <button class="btn-google" onclick="alert('Google Login Integration setup ki zaroorat hai. (Google Cloud API Key missng)')">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Google_%22G%22_Logo.svg" width="18">
+            Sign in with Google
+        </button>
+
+        <p class="footer-text">New to the ecosystem? <a href="signup.html">Create Account</a></p>
+    </div>
+
+    <script>
+       const API_BASE = "http://localhost:5002";
+        const loginBtn = document.getElementById("login-btn");
+
+        // Auth Logic
+        loginBtn.addEventListener("click", async () => {
+            const email = document.getElementById("login-email").value;
+            const password = document.getElementById("login-password").value;
+
+            if(!email || !password) {
+                alert("Please fill all fields");
+                return;
+            }
+
+            loginBtn.innerText = "Authenticating...";
+            loginBtn.disabled = true;
+
+            try {
+                const res = await fetch(`${API_BASE}/api/auth/login`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await res.json();
+                
+                if (res.ok) {
+                    // Pura user object save karein
+                    localStorage.setItem("user", JSON.stringify(data.user));
+                    alert("Welcome Back, " + (data.user.username || "User") + "!");
+                    window.location.href = "index.html"; 
+                } else {
+                    alert("❌ " + (data.message || "Invalid Credentials"));
+                }
+            } catch (err) {
+                alert("📡 Server is offline! Please check your connection.");
+            } finally {
+                loginBtn.innerText = "Unlock Access";
+                loginBtn.disabled = false;
+            }
+        });
+
+        // Enter key press support
+        document.addEventListener("keypress", (e) => {
+            if (e.key === "Enter") loginBtn.click();
+        });
+    </script>
+</body>
+</html>

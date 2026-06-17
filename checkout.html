@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Checkout - Smart Core</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/fa-fallback.css">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <style>
+        :root {
+            --neon-red: #ff4d6d;
+            --neon-gold: #ffb800;
+            --dark-bg: #000000;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        body { 
+            margin: 0; font-family: 'Poppins', sans-serif; 
+            background: var(--dark-bg); color: white; 
+            padding-bottom: 30px;
+        }
+
+        /* Animated Header */
+        header { 
+            background: rgba(0,0,0,0.8); padding: 25px 20px; 
+            backdrop-filter: blur(15px);
+            font-size: 1.2rem; font-weight: 700; 
+            display: flex; align-items: center; 
+            position: sticky; top: 0; z-index: 100;
+            border-bottom: 1px solid var(--glass-border);
+        }
+        header i { font-size: 20px; margin-right: 15px; color: var(--neon-red); cursor: pointer; }
+
+        .container { padding: 10px; }
+
+        .box { 
+            background: var(--card-bg); padding: 20px; 
+            margin-bottom: 15px; border-radius: 24px; 
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(5px);
+        }
+
+        .title { 
+            font-size: 13px; font-weight: 600; margin-bottom: 15px; 
+            color: #aaa; text-transform: uppercase; letter-spacing: 1.5px;
+            display: flex; align-items: center; gap: 8px;
+        }
+
+        .cart-item { 
+            display: flex; justify-content: space-between; 
+            padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.05); 
+            font-weight: 500;
+        }
+
+        /* Coins Section Upgrade */
+        #coin-section { 
+            background: linear-gradient(135deg, rgba(255, 184, 0, 0.15), rgba(255, 184, 0, 0.05)); 
+            padding: 20px; border-radius: 18px; 
+            border: 1px solid rgba(255, 184, 0, 0.3); margin: 15px 0; 
+            text-align: center;
+        }
+
+        .coin-balance { font-size: 1.4rem; font-weight: 700; color: var(--neon-gold); margin: 5px 0; }
+
+        .btn-redeem { 
+            background: var(--neon-gold); color: black; border: none; 
+            padding: 12px; border-radius: 12px; font-weight: 700; 
+            cursor: pointer; width: 100%; transition: 0.3s;
+        }
+        .btn-redeem:active { transform: scale(0.95); }
+
+        /* Form Styling */
+        input, textarea { 
+            width: 100%; padding: 16px; margin-top: 12px; 
+            background: rgba(255,255,255,0.07); border: 1px solid var(--glass-border); 
+            border-radius: 15px; box-sizing: border-box; color: white;
+            font-size: 15px; transition: 0.3s;
+        }
+        input:focus { border-color: var(--neon-red); outline: none; background: rgba(255,255,255,0.1); }
+
+        .total-row { 
+            display: flex; justify-content: space-between; 
+            font-size: 22px; font-weight: 800; margin-top: 15px; 
+            color: var(--neon-red); text-shadow: 0 0 10px rgba(255, 77, 109, 0.2);
+        }
+
+        .btn-pay { 
+            width: calc(100% - 40px); margin: 20px auto; padding: 20px; 
+            background: var(--neon-red); color: white; border: none; 
+            border-radius: 18px; font-size: 1.1rem; font-weight: 700; 
+            cursor: pointer; display: block;
+            box-shadow: 0 10px 25px rgba(255, 77, 109, 0.4);
+            transition: 0.3s;
+        }
+        .btn-pay:hover { filter: brightness(1.1); }
+        .btn-pay:active { transform: scale(0.98); }
+    </style>
+</head>
+<body>
+
+<header>
+    <i class="fa-solid fa-chevron-left" onclick="history.back()"></i> Confirm Order
+</header>
+
+<div class="container">
+    <div class="box">
+        <div class="title"><i class="fa-solid fa-receipt"></i> Order Summary</div>
+        <div id="orderItems"></div>
+        
+        <div id="coin-section">
+            <p style="margin:0; font-size: 14px; opacity: 0.8;">Smart Wallet Balance</p>
+            <div class="coin-balance">🪙 <span id="userCoins">0</span></div>
+            <button id="redeemBtn" class="btn-redeem" onclick="applyCoins()">
+                Redeem Coins (10 🪙 = ₹1)
+            </button>
+            <p id="discountMsg" style="color: #00ff7f; font-size: 13px; margin-top: 10px; display: none; font-weight: 600;"></p>
+        </div>
+
+        <div class="total-row">
+            <span>Payable</span>
+            <span>₹<span id="totalAmount">0</span></span>
+        </div>
+    </div>
+
+    <div class="box">
+        <div class="title"><i class="fa-solid fa-truck-fast"></i> Delivery Details</div>
+        <input type="text" id="name" placeholder="Full Name">
+        <input type="tel" id="phone" placeholder="Phone Number">
+        <textarea id="address" rows="3" placeholder="Address: House No, Area, City, Pin..."></textarea>
+    </div>
+
+    <button class="btn-pay" onclick="placeOrder()">
+        Place Order &nbsp; <i class="fa-solid fa-arrow-right"></i>
+    </button>
+</div>
+
+<script>
+    const API_BASE = "http://localhost:5002";
+    const user = JSON.parse(localStorage.getItem("user"));
+    
+    // URL se single product data lena (Reels se aane par) ya Cart se lena
+    let cart = JSON.parse(localStorage.getItem("cart")) || [];
+    const urlParams = new URLSearchParams(window.location.search);
+    const directBuyId = urlParams.get('productId');
+
+    let discountRupees = 0;
+    let originalSubtotal = 0;
+
+    function initCheckout() {
+        // Agar direct buy button (Reels) se aaye hain
+        if (directBuyId) {
+            cart = [{
+                id: directBuyId,
+                name: urlParams.get('name'),
+                price: parseFloat(urlParams.get('price')),
+                sellerId: urlParams.get('sellerId')
+            }];
+        }
+
+        const orderBox = document.getElementById("orderItems");
+        const totalSpan = document.getElementById("totalAmount");
+        
+        if (cart.length === 0) {
+            orderBox.innerHTML = "<p style='text-align:center; padding:20px;'>Oops! Your cart is empty.</p>";
+            return;
+        }
+
+        originalSubtotal = 0;
+        orderBox.innerHTML = cart.map(item => {
+            originalSubtotal += item.price;
+            return `
+                <div class="cart-item">
+                    <span>${item.name}</span>
+                    <span>₹${item.price}</span>
+                </div>`;
+        }).join('');
+
+        totalSpan.innerText = originalSubtotal.toFixed(2);
+        
+        // Auto-fill user name if logged in
+        if(user) document.getElementById("name").value = user.name || "";
+    }
+
+    async function fetchUserCoins() {
+        if (!user) return;
+        try {
+            const res = await fetch(`${API_BASE}/api/wallet/balance/${user._id || user.id}`);
+            const data = await res.json();
+            const coins = (data.balance || 0) * 10;
+            document.getElementById('userCoins').innerText = coins;
+        } catch(e) { console.log("Balance fetch error"); }
+    }
+
+    function applyCoins() {
+        const coins = parseInt(document.getElementById('userCoins').innerText);
+        const totalSpan = document.getElementById("totalAmount");
+
+        if (coins < 10) { alert("Minimum 10 coins needed!"); return; }
+
+        discountRupees = Math.floor(coins / 10);
+        // Check if discount is more than item price
+        if (discountRupees >= originalSubtotal) discountRupees = originalSubtotal - 1;
+
+        const newTotal = originalSubtotal - discountRupees;
+        totalSpan.innerText = newTotal.toFixed(2);
+        
+        document.getElementById('discountMsg').innerText = `✅ Discount ₹${discountRupees} Applied!`;
+        document.getElementById('discountMsg').style.display = "block";
+        document.getElementById('redeemBtn').disabled = true;
+        document.getElementById('redeemBtn').style.opacity = "0.4";
+    }
+
+    async function placeOrder() {
+        const name = document.getElementById("name").value;
+        const phone = document.getElementById("phone").value;
+        const address = document.getElementById("address").value;
+
+        if (!name || !phone || !address) { alert("Please fill all details!"); return; }
+        if (cart.length === 0) return;
+
+        const orderData = {
+            customerId: user._id || user.id,
+            customerName: name,
+            customerPhone: phone,
+            address: address,
+            sellerId: cart[0].sellerId, 
+            productName: cart.map(i => i.name).join(", "),
+            totalAmount: parseFloat(document.getElementById("totalAmount").innerText),
+            coinsUsed: discountRupees * 10,
+            status: 'pending'
+        };
+
+        try {
+            const res = await fetch(`${API_BASE}/api/orders/place`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(orderData)
+            });
+
+            if (res.ok) {
+                alert("🚀 Order Placed Successfully!");
+                localStorage.removeItem("cart"); // Cart clear karein
+                window.location.href = "orders.html";
+            }
+        } catch (err) { alert("Server error while placing order."); }
+    }
+
+    window.onload = () => {
+        initCheckout();
+        fetchUserCoins();
+    };
+</script>
+
+</body>
+</html>

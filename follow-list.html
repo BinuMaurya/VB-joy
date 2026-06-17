@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connections - Smart Core</title>
+    <link rel="stylesheet" href="css/fa-fallback.css">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <style>
+        :root {
+            --neon-red: #ff3d68;
+            --dark-bg: #0f0f0f;
+            --card-bg: #1a1a1a;
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            background: var(--dark-bg);
+            color: white;
+            font-family: sans-serif;
+            margin: 0;
+        }
+
+        .header {
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            background: var(--dark-bg);
+            z-index: 10;
+        }
+
+        .back-btn { color: white; text-decoration: none; font-size: 1.2rem; }
+
+        .list-container { padding: 10px; }
+
+        .user-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 15px;
+            background: var(--card-bg);
+            margin-bottom: 10px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            transition: 0.3s;
+        }
+
+        .user-info { display: flex; align-items: center; gap: 12px; }
+
+        .user-img {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            border: 1px solid var(--neon-red);
+            object-fit: cover;
+        }
+
+        .user-details h4 { margin: 0; font-size: 0.95rem; }
+        .user-details span { font-size: 0.75rem; color: #888; }
+
+        .view-profile {
+            background: transparent;
+            border: 1px solid var(--neon-red);
+            color: var(--neon-red);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        /* New styles for follow/following buttons */
+        .view-profile.follow-style {
+            background: var(--neon-red);
+            color: white;
+            border: none;
+        }
+        .view-profile.following-style {
+            background: transparent;
+            border: 1px solid var(--neon-red);
+            color: var(--neon-red);
+            font-weight: 600;
+        }
+
+        .loader { text-align: center; padding: 50px; color: #555; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <a href="profile.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i></a>
+        <h3 id="list-title" style="margin: 0; text-transform: capitalize;">List</h3>
+    </div>
+
+    <div class="list-container" id="list-items">
+        <div class="loader">Fetching data...</div>
+    </div>
+
+    <script>
+        const API_BASE ="http://localhost:5002";
+        const urlParams = new URLSearchParams(window.location.search);
+        const type = urlParams.get('type'); // 'followers' or 'following'
+        const profileOwnerId = urlParams.get('userId'); // The user whose followers/following we are viewing
+        let loggedInUser = null; // The user who is currently logged in
+
+        document.getElementById('list-title').innerText = type;
+
+        async function fetchList() {
+            const listDiv = document.getElementById('list-items');
+            loggedInUser = JSON.parse(localStorage.getItem('user'));
+            if (!loggedInUser) {
+                alert("Please login to view this list.");
+                window.location.href = 'login.html';
+                return;
+            }
+            try {
+                // Backend API call (hum ye API abhi banayenge)
+                const res = await fetch(`${API_BASE}/api/users/${type}/${profileOwnerId}`);
+                const users = await res.json();
+
+                if (users.length === 0) {
+                    listDiv.innerHTML = `<p style="text-align:center; margin-top:50px; color:#555;">No ${type} yet.</p>`;
+                    return;
+                }
+
+                listDiv.innerHTML = users.map(user => `
+                    <div class="user-item" id="user-item-${user._id}">
+                        <div class="user-info">
+                            <img src="${user.profilePic ? API_BASE + user.profilePic : 'https://ui-avatars.com/api/?name=' + user.username}" class="user-img">
+                            <div class="user-details">
+                                <h4>${user.username}</h4>
+                                <span>${user.role || 'Buyer'}</span>
+                            </div>
+                        </div>
+                        ${(user._id === (loggedInUser._id || loggedInUser.id)) ? '' : `
+                            <button id="followBtn-${user._id}" onclick="toggleFollowFromList('${user._id}', ${(loggedInUser.following || []).includes(user._id)})"
+                                    class="view-profile ${((loggedInUser.following || []).includes(user._id)) ? 'following-style' : 'follow-style'}">
+                                ${((loggedInUser.following || []).includes(user._id)) ? 'Following' : 'Follow'}
+                            </button>
+                        `}
+                    </div>
+                `).join('');
+
+            } catch (err) {
+                listDiv.innerHTML = `<p style="color:red; text-align:center;">Failed to load list.</p>`;
+            }
+        }
+
+        async function toggleFollowFromList(targetId, isCurrentlyFollowing) {
+            const btn = document.getElementById(`followBtn-${targetId}`);
+            btn.disabled = true;
+            const endpoint = isCurrentlyFollowing ? '/api/users/unfollow' : '/api/users/follow';
+            const action = isCurrentlyFollowing ? 'Unfollowing' : 'Following';
+
+            try {
+                const res = await fetch(`${API_BASE}${endpoint}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        followerId: loggedInUser._id || loggedInUser.id,
+                        followingId: targetId
+                    })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    // Update loggedInUser's following list in localStorage
+                    if (isCurrentlyFollowing) { loggedInUser.following = loggedInUser.following.filter(id => id !== targetId); }
+                    else { loggedInUser.following.push(targetId); }
+                    localStorage.setItem('user', JSON.stringify(loggedInUser));
+
+                    // Update button text and style
+                    btn.innerText = isCurrentlyFollowing ? 'Follow' : 'Following';
+                    btn.classList.toggle('following-style');
+                    btn.classList.toggle('follow-style');
+                    alert(`${action} successful!`);
+                } else {
+                    alert(`Failed to ${action.toLowerCase()}: ${data.message || 'Server error'}`);
+                }
+            } catch (err) {
+                alert(`Network error during ${action.toLowerCase()}.`);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        window.onload = fetchList;
+    </script>
+</body>
+</html>

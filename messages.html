@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+    <title>Smart Core - Discovery Feed</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/fa-fallback.css">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <script>
+        // NOTE: do not auto-redirect here; authentication is checked after DOM loads in window.onload
+    </script> 
+    
+    <style>
+        :root { 
+            --neon-red: #ff3d68; 
+            --neon-blue: #00f2ff;
+            --ig-gradient: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888); 
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.1);
+        }
+        
+        body, html { margin: 0; padding: 0; background: #000; color: #fff; font-family: 'Poppins', sans-serif; overflow-x: hidden; }
+
+        /* Navigation */
+        .top-nav { position: fixed; top: 0; width: 100%; background: #000; z-index: 1001; display: flex; justify-content: space-between; align-items: center; padding: 10px 20px; box-sizing: border-box; border-bottom: 0.5px solid #222; }
+        .logo { font-size: 1.2rem; font-weight: 800; color: #fff; text-decoration: none; }
+        
+        /* Stories */
+        .stories-wrapper { margin-top: 60px; padding: 10px 0; border-bottom: 0.5px solid #222; }
+        .stories-container { display: flex; gap: 15px; overflow-x: auto; padding: 0 15px; scrollbar-width: none; }
+        .story-item { flex-shrink: 0; cursor: pointer; text-align: center; }
+        .story-circle { width: 65px; height: 65px; border-radius: 50%; padding: 2.5px; background: #333; position: relative; }
+        .story-circle img { width: 100%; height: 100%; border-radius: 50%; border: 2px solid #000; object-fit: cover; }
+        
+        /* Feed */
+        .feed-container { width: 100%; max-width: 500px; margin: auto; padding-bottom: 80px; }
+        .post-card { background: #000; margin-bottom: 25px; border-bottom: 0.5px solid #222; }
+        .post-header { display: flex; align-items: center; padding: 12px; gap: 10px; }
+        .post-header img { width: 35px; height: 35px; border-radius: 50%; object-fit: cover; }
+        .media-container video, .media-container img { width: 100%; display: block; }
+
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: #000; display: flex; justify-content: space-around; align-items: center; padding: 10px 0; border-top: 0.5px solid #222; z-index: 1001; }
+        .bottom-nav a { color: var(--neon-blue); text-decoration: none; font-size: 24px; }
+        .nav-pfp { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--neon-blue); object-fit: cover; }
+
+        /* Story Player */
+      
+        #story-player { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100vh; background: #000; z-index: 10000; flex-direction: column; align-items: center; justify-content: center; }
+    </style>
+
+</head>
+<body>
+
+    <div class="top-nav">
+        <a href="index.html" class="logo">SMART CORE</a>
+        <div class="top-icons">
+            <i class="fa-solid fa-fire" style="margin-right: 20px; color: #ff9f43;"></i>
+            <i class="fa-solid fa-paper-plane"></i>
+        </div>
+    </div>
+
+    <div class="stories-wrapper">
+        <div class="stories-container" id="story-list">
+            <div class="story-item" onclick="triggerStoryUpload()">
+                <div class="story-circle">
+                    <img id="index-user-pfp" src="https://ui-avatars.com/api/?name=User">
+                    <div style="position: absolute; bottom: 2px; right: 2px; background: #0095f6; border-radius: 50%; width: 20px; height: 20px; border: 2px solid #000; display: flex; align-items: center; justify-content: center; font-size: 14px; color: white;">+</div>
+                </div>
+                <p style="font-size: 10px; margin-top: 5px;">Your Story</p>
+            </div>
+        </div>
+    </div>
+
+    <input type="file" id="fileInput" style="display:none" accept="image/*,video/*">
+    <main class="feed-container" id="main-feed"></main>
+
+    <nav class="bottom-nav">
+        <a href="index.html"><i class="fa-solid fa-house"></i></a>
+        <a href="map.html"><i class="fa-solid fa-location-dot"></i></a>
+        <a href="upload-reel.html"><i class="fa-solid fa-square-plus"></i></a>
+        <a href="reels.html"><i class="fa-solid fa-clapperboard"></i></a>
+        <a href="profile.html"><img id="nav-user-pfp" src="" class="nav-pfp"></a>
+    </nav>
+    </div>
+    <div class="chart-container"> ... </div>
+</div>
+    <div id="story-player">
+        <div id="story-progress-bar" style="position:absolute; top:10px; left:5%; width:90%; height:2px; background:rgba(255,255,255,0.3);">
+            <div id="story-progress-fill" style="width:0%; height:100%; background:#fff;"></div>
+        </div>
+        <button onclick="closeStory()" style="position:absolute; top:20px; right:20px; color:#fff; background:none; border:none; font-size:30px;">&times;</button>
+        <div id="story-content" style="width:100%; text-align:center;">
+            <img id="current-story-img" style="max-width:100%; max-height:80vh; display:none;">
+            <video id="current-story-vid" style="max-width:100%; max-height:80vh; display:none;" autoplay muted></video>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = "http://localhost:5002";
+        let storyTimer;
+        let user = null; // will be parsed safely on window.onload
+
+        window.onload = () => {
+            try {
+                user = JSON.parse(localStorage.getItem('user')) || null;
+            } catch (e) {
+                user = null;
+            }
+            // Support both Mongo _id and id fields
+            if (!user || !(user._id || user.id)) {
+                window.location.href = "login.html";
+                return;
+            }
+
+            // Resolve profile pic safely (absolute URLs allowed)
+            const pfp = user.profilePic && /^(https?:)?\/\//.test(user.profilePic)
+                ? user.profilePic
+                : (user.profilePic ? API_BASE + user.profilePic : `https://ui-avatars.com/api/?name=${encodeURIComponent(user.username || 'User')}`);
+
+            document.getElementById('nav-user-pfp').src = pfp;
+            document.getElementById('index-user-pfp').src = pfp;
+
+            loadPosts();
+            fetchStories();
+        };
+
+
+        async function loadPosts() {
+            try {
+                const res = await fetch(`${API_BASE}/api/posts/all`);
+                if (!res.ok) throw new Error('Failed to fetch posts');
+                const data = await res.json();
+                const posts = Array.isArray(data) ? data : (data && data.posts) ? data.posts : [];
+                const container = document.getElementById('main-feed');
+
+                // Filter out any malformed posts (missing media) but still show caption-only posts
+                const safePosts = (posts || []).filter(p => p && (p.mediaUrl || p.caption || p.productName));
+
+                if (!safePosts.length) {
+                    container.innerHTML = "<p style='text-align:center; opacity:0.7;'>No posts available</p>";
+                    return;
+                }
+
+                container.innerHTML = safePosts.map(post => {
+                    const avatar = post.userPic ? (post.userPic.startsWith('http') ? post.userPic : API_BASE + post.userPic) : `https://ui-avatars.com/api/?name=${encodeURIComponent(post.username || 'User')}`;
+                    const mediaHtml = post.mediaUrl ? ((post.mediaType === 'video')
+                        ? `<video src="${API_BASE}${post.mediaUrl}" controls loop muted aria-label="Post video"></video>`
+                        : `<img src="${API_BASE}${post.mediaUrl}" alt="${(post.caption||'post image').replace(/"/g, '&quot;')}">`) : '';
+
+                    return `
+                    <div class="post-card">
+                        <div class="post-header">
+                            <img src="${avatar}" alt="${post.username || 'user'}">
+                            <b>@${post.username || 'user'}</b>
+                        </div>
+                        <div class="media-container">${mediaHtml}</div>
+                        <div style="padding:12px;">
+                            <p><b>@${post.username || 'user'}</b> ${post.caption || ''}</p>
+                            ${post.price ? `<p style="color:var(--neon-blue); font-weight:bold;">₹${post.price}</p>` : ''}
+                        </div>
+                    </div>`;
+                }).join('');
+            } catch (err) {
+                console.error('loadPosts error:', err);
+                document.getElementById('main-feed').innerHTML = "<p style='text-align:center;'>Offline or failed to load posts ❌</p>";
+            }
+        }
+
+        async function fetchStories() {
+            try {
+                const res = await fetch(`${API_BASE}/api/stories/all`);
+                if (!res.ok) throw new Error('Failed to fetch stories');
+                const data = await res.json();
+                const stories = Array.isArray(data) ? data : (data && data.stories) ? data.stories : [];
+                const container = document.getElementById('story-list');
+
+                // Keep the first item (your story upload button) and remove others
+                Array.from(container.querySelectorAll('.story-item:not(:first-child)')).forEach(n => n.remove());
+
+                stories.forEach(s => {
+                    // skip malformed stories
+                    if (!s || !s.mediaUrl) return;
+                    const div = document.createElement('div');
+                    div.className = 'story-item';
+                    const imgUrl = s.userPic ? (s.userPic.startsWith('http') ? s.userPic : API_BASE + s.userPic) : `https://ui-avatars.com/api/?name=${encodeURIComponent(s.username || 'User')}`;
+                    const fullMediaUrl = (s.mediaUrl && s.mediaUrl.startsWith('http')) ? s.mediaUrl : (s.mediaUrl ? API_BASE + s.mediaUrl : '');
+                    if (!fullMediaUrl) return;
+                    const isVideo = /\.(mp4|webm|ogg)(\?|$)/i.test(fullMediaUrl);
+
+                    div.innerHTML = `<div class="story-circle" style="background:var(--ig-gradient)"><img src="${imgUrl}" alt="${s.username}">${isVideo ? '<div class="video-badge" style="position:absolute; inset:auto 6px 6px auto; background:rgba(0,0,0,0.35); border-radius:50%; width:18px; height:18px; display:flex; align-items:center; justify-content:center; font-size:12px;">▶</div>' : ''}</div><p style="font-size:10px;">${s.username}</p>`;
+                    div.onclick = () => openStory(fullMediaUrl, isVideo);
+                    container.appendChild(div);
+                });
+            } catch (e) {
+                console.error('fetchStories error:', e);
+            }
+        }
+
+        
+
+        function triggerStoryUpload() { document.getElementById('fileInput').click(); }
+
+        // Story Upload Logic (Sirf Stories ke liye yahan rakhein)
+        document.getElementById('fileInput').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            if (!user || !user._id) { alert('Please log in again'); return; }
+
+            const fd = new FormData();
+            fd.append('media', file);
+            fd.append('userId', user._id);
+            fd.append('username', user.username || '');
+
+            try {
+                const res = await fetch(`${API_BASE}/api/stories/upload`, { method: 'POST', body: fd });
+                if (res.ok) {
+                    alert("Story Uploaded!");
+                    fetchStories();
+                    return;
+                }
+                const errBody = await res.json().catch(() => ({}));
+                alert(errBody.message || 'Upload failed');
+            } catch (err) {
+                console.error('upload error:', err);
+                alert("Error uploading");
+            }
+        });
+
+        function openStory(url, isVideo = false) {
+            const player = document.getElementById('story-player');
+            const img = document.getElementById('current-story-img');
+            const vid = document.getElementById('current-story-vid');
+
+            player.style.display = 'flex';
+            document.getElementById('story-progress-fill').style.width = '0%';
+            clearInterval(storyTimer);
+
+            let progress = 0;
+
+            if (isVideo) {
+                img.style.display = 'none';
+                vid.src = url;
+                vid.style.display = 'block';
+                vid.currentTime = 0;
+                vid.play().catch(() => {});
+
+                // fallback if metadata doesn't load in time
+                let metaTimeout = setTimeout(() => {
+                    if (!storyTimer) {
+                        const duration = 8; // default 8s
+                        const step = 100 / (duration * 20);
+                        storyTimer = setInterval(() => {
+                            progress += step;
+                            document.getElementById('story-progress-fill').style.width = Math.min(100, progress) + '%';
+                            if (progress >= 100) closeStory();
+                        }, 50);
+                    }
+                }, 2000);
+
+                vid.onloadedmetadata = () => {
+                    clearTimeout(metaTimeout);
+                    const duration = Math.min(15, Math.max(3, Math.floor(vid.duration || 8)));
+                    const step = 100 / (duration * 20); // 50ms ticks -> 20 per second
+                    storyTimer = setInterval(() => {
+                        progress += step;
+                        document.getElementById('story-progress-fill').style.width = Math.min(100, progress) + '%';
+                        if (progress >= 100) closeStory();
+                    }, 50);
+                };
+            } else {
+                vid.pause(); vid.src = '';
+                vid.style.display = 'none';
+                img.src = url;
+                img.style.display = 'block';
+
+                storyTimer = setInterval(() => {
+                    progress += 1;
+                    document.getElementById('story-progress-fill').style.width = progress + '%';
+                    if (progress >= 100) closeStory();
+                }, 50);
+            }
+        }
+
+        function closeStory() {
+            const img = document.getElementById('current-story-img');
+            const vid = document.getElementById('current-story-vid');
+            img.style.display = 'none'; img.src = '';
+            vid.pause(); vid.style.display = 'none'; vid.src = '';
+            document.getElementById('story-player').style.display = 'none';
+            clearInterval(storyTimer);
+            document.getElementById('story-progress-fill').style.width = '0%';
+        }
+    </script>
+</body>
+</html>

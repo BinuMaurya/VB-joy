@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Core - Reels Shopping</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/fa-fallback.css">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <style>
+        :root {
+            --neon-blue: #00f2ff;
+            --neon-pink: #f92c8b;
+            --glass: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --bg-dark: #080808;
+        }
+
+        body, html { 
+            margin: 0; padding: 0; background: var(--bg-dark); color: white; 
+            overflow: hidden; font-family: 'Poppins', sans-serif; 
+        }
+
+        /* Smooth Professional Reel Container */
+        .reels-wrapper { 
+            height: 100vh; 
+            overflow-y: scroll; 
+            scroll-snap-type: y mandatory; 
+            scrollbar-width: none;
+            scroll-behavior: smooth;
+        }
+        .reels-wrapper::-webkit-scrollbar { display: none; }
+
+        .reel-unit { 
+            height: 100vh; 
+            width: 100vw; 
+            scroll-snap-align: start; 
+            position: relative; 
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        video.main-video { 
+            width: 100%; 
+            height: 100%; 
+            object-fit: cover; 
+            cursor: pointer;
+        }
+
+        .overlay-bottom {
+            position: absolute; bottom: 0; width: 100%; height: 50%;
+            background: linear-gradient(transparent, rgba(0,0,0,0.95));
+            z-index: 2; pointer-events: none;
+        }
+
+        /* Professional Side Actions */
+        .side-actions { 
+            position: absolute; right: 15px; bottom: 120px; 
+            display: flex; flex-direction: column; gap: 18px; 
+            z-index: 10; align-items: center; 
+        }
+        
+        .action-item { text-align: center; }
+
+        .icon-box { 
+            background: var(--glass); 
+            backdrop-filter: blur(20px); 
+            border: 1px solid var(--glass-border); 
+            width: 52px; height: 52px; 
+            display: flex; justify-content: center; align-items: center;
+            border-radius: 50%; cursor: pointer; font-size: 20px;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+        
+        .icon-box:hover { transform: scale(1.1); background: rgba(255,255,255,0.2); }
+        .icon-box:active { transform: scale(0.9); }
+        .count-label { font-size: 11px; margin-top: 5px; font-weight: 600; text-shadow: 1px 1px 2px rgba(0,0,0,0.8); }
+
+        /* Dynamic Bottom Info Panel */
+        .bottom-panel { 
+            position: absolute; bottom: 110px; left: 15px; width: 75%; 
+            z-index: 10;
+        }
+        
+        .vendor-info { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+        .vendor-img { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--neon-blue); object-fit: cover; }
+        .username { font-weight: 700; font-size: 16px; letter-spacing: 0.5px; }
+
+        .caption { font-size: 14px; color: #ddd; margin-bottom: 18px; line-height: 1.4; font-weight: 400; }
+
+        .shop-btn {
+            background: linear-gradient(45deg, var(--neon-pink), #ff4d6d);
+            color: white; padding: 14px 28px; border-radius: 50px;
+            text-decoration: none; font-weight: 800; font-size: 13px;
+            display: inline-flex; align-items: center; gap: 10px;
+            border: none; cursor: pointer; transition: 0.4s;
+            box-shadow: 0 5px 20px rgba(249, 44, 139, 0.5);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .shop-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(249, 44, 139, 0.7); }
+
+        /* Heart Animation */
+        .heart-pop {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            font-size: 100px; color: white; opacity: 0;
+            pointer-events: none; z-index: 100;
+        }
+        .heart-pop.animate { animation: heartAnim 0.8s ease-out; }
+        @keyframes heartAnim {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+            50% { opacity: 0.9; transform: translate(-50%, -50%) scale(1.3); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(1.6); }
+        }
+
+        /* Professional Bottom Nav */
+        .bottom-nav {
+            position: fixed; bottom: 0; width: 100%; background: rgba(0,0,0,0.95);
+            display: flex; justify-content: space-around;
+            padding: 20px 0; border-top: 1px solid #1a1a1a; z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+        .nav-item { font-size: 22px; text-decoration: none; color: #666; transition: 0.3s; }
+        .nav-item.active { color: var(--neon-blue); transform: scale(1.2); }
+
+        /* Modal Styling */
+        #commentModal {
+            position: fixed; bottom: -100%; left: 0; width: 100%; height: 60%;
+            background: #111; border-top: 1px solid var(--glass-border); z-index: 2000;
+            transition: 0.5s cubic-bezier(0.32, 1, 0.23, 1); padding: 25px; 
+            border-radius: 30px 30px 0 0; box-sizing: border-box;
+        }
+        #commentModal.active { bottom: 0; }
+    </style>
+</head>
+<body>
+
+    <div class="reels-wrapper" id="reelsContainer">
+        <div id="loader" style="height:100vh; display:flex; flex-direction:column; justify-content:center; align-items:center;">
+            <div style="width:40px; height:40px; border:4px solid var(--glass); border-top:4px solid var(--neon-blue); border-radius:50%; animation: spin 1s linear infinite;"></div>
+            <p style="margin-top:15px; font-weight:600; color:var(--neon-blue);">Loading Smart Core Feed...</p>
+        </div>
+    </div>
+
+    <div class="bottom-nav">
+        <a href="index.html" class="nav-item"><i class="fa-solid fa-house"></i></a>
+        <a href="reels.html" class="nav-item active"><i class="fa-solid fa-play"></i></a>
+        <a href="add-post.html" class="nav-item"><i class="fa-solid fa-circle-plus"></i></a>
+        <a href="wallet.html" class="nav-item"><i class="fa-solid fa-wallet"></i></a>
+        <a href="profile.html" class="nav-item"><i class="fa-solid fa-user"></i></a>
+    </div>
+
+    <script>
+       const API_BASE = "http://localhost:5002";
+        const box = document.getElementById("reelsContainer");
+        let lastTap = 0;
+
+async function loadReels() {
+    try {
+        // 1. Fetch data from backend
+        const res = await fetch(`${API_BASE}/api/posts/all?type=reel`);
+        const reels = await res.json();
+
+        if (!reels || reels.length === 0) {
+            box.innerHTML = `
+                <div style="height:100vh; display:flex; justify-content:center; align-items:center; flex-direction:column;">
+                    <i class="fa-solid fa-clapperboard" style="font-size:50px; color:#444;"></i>
+                    <p style="margin-top:10px;">No Reels available yet.</p>
+                </div>`;
+            return;
+        }
+
+        // 2. Generate HTML (Using mapping logic)
+        box.innerHTML = reels.map((post, idx) => `
+            <div class="reel-unit" id="reel-${idx}">
+                <div class="heart-pop"><i class="fa-solid fa-heart"></i></div>
+                <div class="overlay-bottom"></div>
+                
+                <video class="main-video" 
+                       src="${API_BASE}${post.mediaUrl}" 
+                       loop 
+                       playsinline 
+                       onclick="handleVideoInteraction(event, this, '${post._id}', ${idx})">
+                </video>
+                
+                <div class="side-actions">
+                    <div class="action-item">
+                        <div class="icon-box" onclick="likePost('${post._id}', ${idx})">❤️</div>
+                        <div class="count-label" id="like-${idx}">${post.likes ? post.likes.length : 0}</div>
+                    </div>
+                    <div class="action-item">
+                        <div class="icon-box" onclick="alert('Comments coming soon!')">💬</div>
+                        <div class="count-label">Chat</div>
+                    </div>
+                    <div class="action-item">
+                        <div class="icon-box" onclick="window.location.href='shop-details.html?sellerId=${post.sellerId}'">🏪</div>
+                        <div class="count-label">Store</div>
+                    </div>
+                </div>
+
+                <div class="bottom-panel">
+                    <div class="vendor-info">
+                        <img src="${post.userPic 
+                            ? (post.userPic.startsWith('http') ? post.userPic : API_BASE + post.userPic) 
+                            : 'https://ui-avatars.com/api/?name=' + encodeURIComponent(post.username || 'User')}" 
+                             class="vendor-img">
+                        <span class="username">@${post.username || 'SmartSeller'}</span>
+                    </div>
+                    <div class="caption">
+                        <b>${post.productName || 'New Product'}</b><br>
+                        ${post.caption || ''}<br>
+                        <b style="color:var(--neon-blue);">Price: ₹${post.price || 0}</b>
+                    </div>
+                    
+                    <button class="shop-btn" onclick="window.location.href='product-details.html?id=${post._id}'">
+                        <i class="fa-solid fa-cart-shopping"></i> BUY NOW
+                    </button>
+                </div>
+            </div>
+        `).join('');
+
+        // 3. Initialize Intersection Observer for Auto-play
+        initSmartPlay();
+
+    } catch (err) {
+        console.error("Reels Loading Error:", err);
+        box.innerHTML = `
+            <div style="padding:100px 20px; text-align:center;">
+                <i class="fa-solid fa-triangle-exclamation" style="font-size:40px; color:var(--neon-pink);"></i>
+                <h3>Connection Error</h3>
+                <p>Make sure your server is running at ${API_BASE}</p>
+            </div>`;
+    }
+}
+
+// Auto-Play Logic
+function initSmartPlay() {
+    const options = { threshold: 0.7 };
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            const video = entry.target.querySelector('video');
+            if (entry.isIntersecting) {
+                video.play().catch(e => console.log("User interaction required"));
+            } else {
+                video.pause();
+            }
+        });
+    }, options);
+
+    document.querySelectorAll('.reel-unit').forEach(unit => observer.observe(unit));
+}
+
+// Double Tap Like and Play/Pause
+function handleVideoInteraction(e, video, postId, index) {
+    const now = Date.now();
+    if ((now - lastTap) < 300) {
+        const heart = video.parentElement.querySelector('.heart-pop');
+        heart.classList.add('animate');
+        setTimeout(() => heart.classList.remove('animate'), 800);
+        likePost(postId, index);
+    } else {
+        video.paused ? video.play() : video.pause();
+    }
+    lastTap = now;
+}
+
+// Like API Call
+async function likePost(id, index) {
+    const userData = JSON.parse(localStorage.getItem('user'));
+    if (!userData) { alert("Please login to like!"); return; }
+    
+    try {
+        const res = await fetch(`${API_BASE}/api/posts/like`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ postId: id, userId: userData._id || userData.id })
+        });
+        const data = await res.json();
+        if(data.success) {
+            document.getElementById(`like-${index}`).innerText = data.likesCount;
+        }
+    } catch(e) { 
+        console.log("Like failed", e); 
+    }
+}
+
+// Call function on load
+window.onload = loadReels;
+    </script>
+
+    <style>
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+    </style>
+</body>
+</html>

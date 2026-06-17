@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Analytics - Smart Core</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/fa-fallback.css">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <style>
+        :root {
+            --neon-red: #ff4d6d;
+            --neon-blue: #00f2ff;
+            --neon-green: #00ff7f;
+            --dark-bg: #000000;
+            --glass: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: white;
+            font-family: 'Poppins', sans-serif;
+            margin: 0; padding: 20px;
+            padding-bottom: 110px;
+        }
+
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; padding-top: 10px; }
+        
+        /* Stats Grid - Glassmorphism */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(145deg, rgba(255,255,255,0.05), rgba(255,255,255,0.01));
+            border: 1px solid var(--border);
+            padding: 20px 15px;
+            border-radius: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card i { position: absolute; right: -10px; bottom: -10px; font-size: 50px; opacity: 0.05; color: white; }
+        .stat-card h3 { margin: 0; font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 1px; }
+        .stat-card p { margin: 8px 0 0 0; font-size: 20px; font-weight: 800; }
+
+        .revenue-text { color: var(--neon-green); text-shadow: 0 0 15px rgba(0, 255, 127, 0.2); }
+        .order-text { color: var(--neon-blue); }
+
+        /* Chart Styling */
+        .chart-container {
+            background: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: 28px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        /* Top Products */
+        .top-products {
+            background: var(--glass);
+            border-radius: 24px;
+            padding: 20px;
+            border: 1px solid var(--border);
+        }
+
+        .product-rank {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 15px 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .product-rank:last-child { border: none; }
+
+        /* Navigation Sync */
+        .seller-nav {
+            position: fixed; bottom: 0; left: 0; width: 100%; display: flex;
+            justify-content: space-around; padding: 20px 0;
+            background: rgba(0,0,0,0.8); backdrop-filter: blur(20px);
+            border-top: 1px solid var(--border); z-index: 1000;
+        }
+        .nav-link { color: #555; font-size: 22px; transition: 0.3s; }
+        .nav-link.active { color: var(--neon-red); transform: translateY(-5px); }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div>
+            <h2 style="margin:0; font-size: 22px; font-weight: 800;">Insights</h2>
+            <p style="margin:0; font-size: 11px; color: #555;">Performance Overview</p>
+        </div>
+        <span style="font-size: 10px; color: var(--neon-red); border: 1px solid var(--neon-red); padding: 4px 12px; border-radius: 50px; font-weight: bold; letter-spacing: 1px;">LIVE DATA</span>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <h3>Revenue</h3>
+            <p class="revenue-text" id="totalRevenue">₹0</p>
+            <i class="fa-solid fa-indian-rupee-sign"></i>
+        </div>
+        <div class="stat-card">
+            <h3>Orders</h3>
+            <p class="order-text" id="totalOrders">0</p>
+            <i class="fa-solid fa-bag-shopping"></i>
+        </div>
+        <div class="stat-card">
+            <h3>Reach</h3>
+            <p style="color: #fff;" id="profileVisits">2.4k</p>
+            <i class="fa-solid fa-eye"></i>
+        </div>
+        <div class="stat-card">
+            <h3>Growth</h3>
+            <p style="color: var(--neon-green);">+12%</p>
+            <i class="fa-solid fa-arrow-trend-up"></i>
+        </div>
+    </div>
+
+    <div class="chart-container">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+            <h3 style="font-size: 13px; margin:0; color: #aaa;">Sales Performance</h3>
+            <select style="background:none; border:none; color:var(--neon-blue); font-size:11px; font-weight:bold; outline:none;">
+                <option>Last 7 Days</option>
+                <option>Monthly</option>
+            </select>
+        </div>
+        <canvas id="salesChart" height="200"></canvas>
+    </div>
+
+    <div class="top-products">
+        <h3 style="font-size: 13px; margin-bottom: 15px; color: #aaa; text-transform: uppercase;">🔥 Hot Products</h3>
+        <div id="topProductsList">
+            <div class="product-rank">
+                <div>
+                    <div style="font-size: 14px; font-weight: 600;">Cotton Silk Blend Saree</div>
+                    <div style="font-size: 10px; color: #555;">High demand</div>
+                </div>
+                <span style="font-weight: 800; color: var(--neon-blue);">64 Sold</span>
+            </div>
+            <div class="product-rank">
+                <div>
+                    <div style="font-size: 14px; font-weight: 600;">Gold Plated Jhumka</div>
+                    <div style="font-size: 10px; color: #555;">Trending item</div>
+                </div>
+                <span style="font-weight: 800; color: var(--neon-blue);">38 Sold</span>
+            </div>
+        </div>
+    </div>
+    <div class="stats-grid">
+    </div>
+
+<div class="stat-card" style="margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; background: linear-gradient(90deg, rgba(0, 242, 255, 0.05), transparent); border: 1px solid var(--border); padding: 15px; border-radius: 20px;">
+    <div>
+        <h3 style="font-size: 12px; margin: 0; color: var(--neon-blue);">Stay Updated</h3>
+        <p style="font-size: 10px; color: #888; margin: 4px 0 0 0;">Receive live alerts for new orders</p>
+    </div>
+    <button onclick="enableNotifications()" style="background: var(--neon-blue); border:none; padding: 10px 18px; border-radius: 12px; font-weight: 800; font-size: 11px; box-shadow: 0 0 15px rgba(0, 242, 255, 0.3);">ENABLE</button>
+</div>
+
+    <nav class="seller-nav">
+        <a href="seller-studio.html" class="nav-link"><i class="fa-solid fa-store"></i></a>
+        <a href="seller-post.html" class="nav-link"><i class="fa-solid fa-circle-plus"></i></a>
+        <a href="seller-orders.html" class="nav-link"><i class="fa-solid fa-box-archive"></i></a>
+        <a href="seller-analytics.html" class="nav-link active"><i class="fa-solid fa-chart-pie"></i></a>
+    </nav>
+
+    <script>
+        const API_BASE = "http://localhost:5002";
+        let user = null;
+
+        async function initAnalytics() {
+            try {
+                try { user = JSON.parse(localStorage.getItem('user')) || null; } catch (e) { user = null; }
+                if (!user || (!user._id && !user.id)) {
+                    // Not logged in, redirect to login
+                    window.location.href = 'login.html';
+                    return;
+                }
+
+                // Fetch analytics from backend (backend returns `revenue` and `ordersCount`)
+                const res = await fetch(`${API_BASE}/api/seller/analytics/${user._id || user.id}`);
+                if (!res.ok) throw new Error('Failed to fetch analytics');
+                const data = await res.json();
+
+                // Map fallback fields (support both legacy and new keys)
+                const totalRevenue = Number(data.revenue ?? data.totalRevenue ?? 0);
+                const totalOrders = Number(data.ordersCount ?? data.totalOrders ?? 0);
+
+                // Update UI
+                document.getElementById('totalRevenue').innerText = `₹${totalRevenue.toFixed(2)}`;
+                document.getElementById('totalOrders').innerText = totalOrders;
+
+                // Hot Products
+                if (data.hotProducts && data.hotProducts.length > 0) {
+                    const topProductsHTML = data.hotProducts.map(p => `
+                        <div class="product-rank">
+                            <div>
+                                <div style="font-size: 14px; font-weight: 600;">${p.name}</div>
+                                <div style="font-size: 10px; color: #555;">${p.trendStatus || 'Trending Now'}</div>
+                            </div>
+                            <span style="font-weight: 800; color: var(--neon-blue);">${p.soldCount || p.sold || 0} Sold</span>
+                        </div>
+                    `).join('');
+                    document.getElementById('topProductsList').innerHTML = topProductsHTML;
+                }
+
+                // Chart data
+                const labels = data.weeklyLabels && data.weeklyLabels.length ? data.weeklyLabels : ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+                const values = data.weeklyValues && data.weeklyValues.length ? data.weeklyValues : [10, 25, 15, 40, 30, 55, 45];
+                renderChart(labels, values);
+
+            } catch (err) {
+                console.error('Analytics Error:', err);
+                // Fallback chart
+                renderChart(['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], [12,19,15,25,22,30,45]);
+            }
+        }
+
+        let myChart = null; // Global variable to store chart instance
+
+        function renderChart(labels, values) {
+            const ctx = document.getElementById('salesChart').getContext('2d');
+            if (myChart) myChart.destroy();
+
+            const gradient = ctx.createLinearGradient(0, 0, 0, 300);
+            gradient.addColorStop(0, 'rgba(0, 242, 255, 0.35)');
+            gradient.addColorStop(1, 'rgba(0, 242, 255, 0)');
+
+            myChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Sales',
+                        data: values,
+                        fill: true,
+                        backgroundColor: gradient,
+                        borderColor: 'rgba(0,242,255,0.9)',
+                        tension: 0.35,
+                        pointRadius: 3,
+                        pointBackgroundColor: 'rgba(0,242,255,0.9)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { mode: 'index', intersect: false }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#bbb' } },
+                        y: { grid: { color: 'rgba(255,255,255,0.03)' }, ticks: { color: '#bbb' } }
+                    }
+                }
+            });
+        }
+
+        // Enable browser notifications (simple implementation)
+        function enableNotifications() {
+            if (!('Notification' in window)) { alert('Notifications not supported'); return; }
+            Notification.requestPermission().then(permission => {
+                if (permission === 'granted') {
+                    new Notification('Smart Core', { body: 'Notifications enabled for your store!' });
+                } else {
+                    alert('Notifications blocked. You can enable them from browser settings.');
+                }
+            }).catch(err => { console.error('Notification error:', err); alert('Failed to enable notifications'); });
+        }
+
+        window.onload = initAnalytics;
+    </script>
+</body>
+</html>

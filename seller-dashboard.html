@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seller Center - Smart Core</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <style>
+        :root {
+            --neon-blue: #00f2ff;
+            --neon-red: #ff4d6d;
+            --neon-gold: #ffb800;
+            --dark-bg: #0a0a0f;
+            --card-bg: #16161e;
+            --glass: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: white;
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            padding: 20px;
+            padding-bottom: 100px;
+        }
+
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            text-align: center;
+        }
+
+        .stat-card h2 { margin: 5px 0; color: var(--neon-blue); font-size: 24px; }
+        .stat-card p { margin: 0; font-size: 11px; color: #888; text-transform: uppercase; }
+
+        /* Order Item */
+        .order-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .coin-tag {
+            position: absolute;
+            top: 0;
+            right: 0;
+            background: var(--neon-gold);
+            color: black;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-bottom-left-radius: 10px;
+        }
+
+        .order-header { display: flex; justify-content: space-between; margin-bottom: 10px; }
+        .customer-name { font-weight: 700; font-size: 16px; }
+        
+        .order-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .btn-action {
+            flex: 1;
+            padding: 10px;
+            border-radius: 12px;
+            border: none;
+            font-weight: 700;
+            font-size: 12px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .btn-accept { background: var(--neon-blue); color: black; }
+        .btn-reject { background: var(--glass); color: white; border: 1px solid #333; }
+
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; width: 100%; background: #111;
+            display: flex; justify-content: space-around; padding: 15px 0;
+            border-top: 1px solid #222; z-index: 1000;
+        }
+        .nav-item { font-size: 22px; text-decoration: none; opacity: 0.5; }
+        .nav-active { opacity: 1; color: var(--neon-blue); }
+        .live-pulse {
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.4; }
+            100% { opacity: 1; }
+        }
+        .product-card { 
+            background: var(--glass); border-radius: 15px; overflow: hidden; 
+            border: 1px solid rgba(255,255,255,0.1); position: relative;
+        }
+        .product-card img, .product-card video { width: 100%; height: 180px; object-fit: cover; }
+        
+        .delete-btn {
+            position: absolute; top: 10px; right: 10px;
+            background: rgba(255, 61, 104, 0.9); border: none; color: white;
+            padding: 8px; border-radius: 50%; cursor: pointer;
+        }
+        .info { padding: 10px; font-size: 12px; }
+        .price { color: var(--neon-red); font-weight: bold; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div>
+            <h1 style="margin:0; font-size: 20px;">Seller <span>Dashboard</span></h1>
+            <p style="margin:0; font-size: 12px; color: #666;" id="shopName">Shop Management</p>
+        </div>
+        <div style="background: var(--glass); padding: 5px 12px; border-radius: 10px; border: 1px solid var(--neon-blue);">
+            <span style="color: var(--neon-blue); font-weight: bold;">LIVE</span>
+        </div>
+    </header>
+
+    
+    <span class="live-pulse">LIVE</span>
+    <div class="stats-grid">
+        <div class="stat-card">
+            <p>Total Revenue</p>
+            <h2 id="totalSales">₹0</h2>
+        </div>
+        <div class="stat-card">
+            <p>New Orders</p>
+            <h2 id="orderCount">0</h2>
+        </div>
+    </div>
+
+    <h3 style="font-size: 16px; margin-bottom: 15px;">Incoming Orders</h3>
+
+    <div id="sellerOrdersList">
+        <p style="text-align: center; color: #444; padding: 40px;">Checking for orders...</p>
+    </div>
+    <div class="header">
+        <h2>My Shop Inventory</h2>
+        <button onclick="window.location.href='upload.html'" style="background:var(--neon-red); border:none; color:white; padding:10px 15px; border-radius:10px;">+ Add New</button>
+    </div>
+
+    <div class="grid" id="inventoryGrid">
+        </div>
+
+    <div class="bottom-nav">
+        <a href="index.html" class="nav-item">🏠</a>
+        
+    </div>
+    <script>
+    const API_BASE = "http://localhost:5002";
+    const seller = JSON.parse(localStorage.getItem('user'));
+    
+    // 1. Single Socket Connection
+    const socket = io(API_BASE);
+
+    // 2. Room Join Logic
+    if (seller) {
+        const sId = seller._id || seller.id;
+        socket.emit('join_seller_room', sId);
+        console.log("Joined Seller Room:", sId);
+    }
+
+    // 3. New Order Real-time Alert
+    socket.on('new_order_received', (order) => {
+        const audio = new Audio('https://assets.mixkit.co/active_storage/sfx/2354/2354-preview.mp3');
+        audio.play().catch(() => {}); 
+        alert(`💰 Balle Balle! Naya Order: ${order.productName} (₹${order.totalAmount})`);
+        loadDashboard(); 
+    });
+
+    async function loadDashboard() {
+        if (!seller) return;
+        try {
+            const res = await fetch(`${API_BASE}/api/orders/seller/${seller._id || seller.id}`);
+            const orders = await res.json();
+            
+            const pendingOrders = orders.filter(o => o.status === 'pending');
+            document.getElementById('orderCount').innerText = pendingOrders.length;
+            
+            const completedOrders = orders.filter(o => o.status === 'shipped' || o.status === 'delivered');
+            const total = completedOrders.reduce((sum, o) => sum + o.totalAmount, 0);
+            document.getElementById('totalSales').innerText = `₹${total.toFixed(2)}`;
+
+            renderOrders(pendingOrders);
+        } catch (err) {
+            console.log("Error loading dashboard", err);
+        }
+    }
+
+    function renderOrders(orders) {
+        const container = document.getElementById('sellerOrdersList');
+        if (orders.length === 0) {
+            container.innerHTML = `<p style="text-align:center; color:#444; margin-top:50px;">Sab shanti hai! Koi naya order nahi hai.</p>`;
+            return;
+        }
+        container.innerHTML = orders.map(order => `
+            <div class="order-card" id="order-${order._id}">
+                ${order.coinsUsed > 0 ? `<div class="coin-tag">🪙 ${order.coinsUsed} COINS USED</div>` : ''}
+                <div class="order-header">
+                    <span class="customer-name">👤 ${order.customerName || 'Customer'}</span>
+                    <span style="font-size:11px; color:var(--neon-blue);">#${order._id.slice(-4)}</span>
+                </div>
+                <div style="font-size: 14px; color: #ccc; margin: 10px 0;">
+                    📦 <b>Item:</b> ${order.productName}
+                </div>
+                <div style="font-size: 14px; color: #ccc; margin-bottom: 10px;">
+                    💰 <b>Amount:</b> ₹${order.totalAmount}
+                </div>
+                <div class="order-actions">
+                    <button class="btn-action btn-reject" onclick="updateStatus('${order._id}', 'cancelled')">Ignore</button>
+                    <button class="btn-action btn-accept" onclick="updateStatus('${order._id}', 'shipped')">Accept & Pack</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    async function loadMyProducts() {
+        if (!seller) return;
+        try {
+            const res = await fetch(`${API_BASE}/api/posts/all`);
+            const allPosts = await res.json();
+            const myPosts = allPosts.filter(p => p.sellerId === (seller._id || seller.id));
+            const container = document.getElementById('inventoryGrid');
+            
+            if (myPosts.length === 0) {
+                container.innerHTML = "<p>No products uploaded yet.</p>";
+                return;
+            }
+
+            container.innerHTML = myPosts.map(post => `
+                <div class="product-card" id="post-${post._id}">
+                    <button class="delete-btn" onclick="deletePost('${post._id}')">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                    ${post.mediaType === 'video' 
+                        ? `<video src="${API_BASE}${post.mediaUrl}" muted></video>` 
+                        : `<img src="${API_BASE}${post.mediaUrl}">`
+                    }
+                    <div class="info">
+                        <div>${post.productName || 'No Name'}</div>
+                        <div class="price">₹${post.price || 0}</div>
+                    </div>
+                </div>
+            `).join('');
+        } catch (err) { console.error(err); }
+    }
+
+    async function updateStatus(orderId, newStatus) {
+        try {
+            const res = await fetch(`${API_BASE}/api/orders/status/${orderId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: newStatus })
+            });
+            if (res.ok) {
+                alert(`Order updated to ${newStatus}`);
+                loadDashboard(); 
+            }
+        } catch (err) { alert("Status update failed"); }
+    }
+
+    async function deletePost(postId) {
+        if (!confirm("Are you sure?")) return;
+        try {
+            const res = await fetch(`${API_BASE}/api/posts/${postId}`, { method: 'DELETE' });
+            if (res.ok) {
+                document.getElementById(`post-${postId}`).remove();
+                alert("Deleted!");
+            }
+        } catch (err) { alert("Delete failed!"); }
+    }
+
+    // 4. Single Initialization Point
+    async function initSellerCentral() {
+        if (!seller) {
+            window.location.href = "login.html";
+            return;
+        }
+        await Promise.all([loadDashboard(), loadMyProducts()]);
+    }
+
+    window.onload = initSellerCentral;
+</script>
+</body>
+</html>

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Edit & Publish - Smart Core</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --neon-red: #ff4d6d; --dark-bg: #000; --glass: rgba(255,255,255,0.1); }
+        body { margin: 0; background: var(--dark-bg); color: white; font-family: 'Poppins', sans-serif; overflow-x: hidden; }
+        
+        .edit-container { display: flex; flex-direction: column; height: 100vh; }
+        
+        /* Video Preview Area */
+        .video-section { position: relative; width: 100%; height: 50vh; background: #111; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        video { width: 100%; height: 100%; object-fit: contain; transition: 0.3s; }
+        
+        /* Filters */
+        .filter-sepia { filter: sepia(1) contrast(1.2); }
+        .filter-bw { filter: grayscale(1) brightness(1.1); }
+        .filter-vibrant { filter: saturate(2) contrast(1.1); }
+
+        /* Form Area */
+        .form-section { flex: 1; padding: 20px; background: #111; border-top-left-radius: 30px; border-top-right-radius: 30px; margin-top: -20px; z-index: 10; box-shadow: 0 -10px 30px rgba(0,0,0,0.5); overflow-y: auto; }
+        
+        .filter-scroll { display: flex; gap: 10px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 5px; }
+        .filter-btn { padding: 8px 15px; border-radius: 20px; border: 1px solid var(--glass); background: var(--glass); color: white; font-size: 12px; cursor: pointer; white-space: nowrap; }
+        .filter-btn.active { border-color: var(--neon-red); background: rgba(255, 77, 109, 0.1); }
+
+        .input-group { margin-bottom: 15px; }
+        label { font-size: 11px; color: #888; font-weight: 600; text-transform: uppercase; display: block; margin-bottom: 5px; }
+        input, select, textarea { width: 100%; padding: 12px; background: #1a1a1a; border: 1px solid #333; border-radius: 12px; color: white; box-sizing: border-box; font-family: inherit; }
+        
+        .publish-btn { width: 100%; padding: 15px; background: var(--neon-red); border: none; border-radius: 15px; color: white; font-weight: 700; font-size: 16px; margin-top: 10px; box-shadow: 0 5px 15px rgba(255, 77, 109, 0.4); }
+    </style>
+</head>
+<body>
+
+    <div class="edit-container">
+        <div class="video-section">
+            <video id="editPreview" loop autoplay muted playsinline></video>
+            <div style="position:absolute; top:15px; left:15px;" onclick="history.back()">✕</div>
+        </div>
+
+        <div class="form-section">
+            <label>✨ Applied Filter</label>
+            <div class="filter-scroll">
+                <button class="filter-btn active" onclick="applyFilter('', this)">Normal</button>
+                <button class="filter-btn" onclick="applyFilter('filter-sepia', this)">Vintage</button>
+                <button class="filter-btn" onclick="applyFilter('filter-bw', this)">B&W</button>
+                <button class="filter-btn" onclick="applyFilter('filter-vibrant', this)">Vibrant</button>
+            </div>
+
+            <form id="finalPostForm">
+                <div class="input-group">
+                    <label>Product Name</label>
+                    <input type="text" id="pName" placeholder="What are you selling?" required>
+                </div>
+                <div class="input-group" style="display: flex; gap: 10px;">
+                    <div style="flex: 1;">
+                        <label>Price (₹)</label>
+                        <input type="number" id="pPrice" placeholder="999" required>
+                    </div>
+                    <div style="flex: 1;">
+                        <label>Category</label>
+                        <select id="pCategory">
+                            <option value="Fashion">Fashion</option>
+                            <option value="Gadgets">Gadgets</option>
+                            <option value="Lifestyle">Lifestyle</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>Caption & Hashtags</label>
+                    <textarea id="pCaption" rows="2" placeholder="Tell more about this..."></textarea>
+                </div>
+
+                <button type="submit" class="publish-btn" id="publishBtn">Publish Reel 🚀</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+       const API_BASE = "http://localhost:5002";
+const video = document.getElementById('editPreview');
+const user = JSON.parse(localStorage.getItem('user'));
+
+window.onload = () => {
+    const videoData = sessionStorage.getItem('capturedVideo');
+    if (videoData) {
+        video.src = videoData;
+    } else {
+        alert("No media found!");
+        window.location.href = 'seller-post.html';
+    }
+};
+
+function applyFilter(filterClass, btn) {
+    video.className = filterClass;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+}
+
+document.getElementById('finalPostForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const publishBtn = document.getElementById('publishBtn');
+    
+    // Safety Check for User
+    if (!user) {
+        alert("Session expired. Please login again.");
+        return;
+    }
+
+    publishBtn.disabled = true;
+    publishBtn.innerText = "Uploading to Feed...";
+
+    try {
+        // SessionStorage se video fetch karke Blob banana
+        const videoSrc = sessionStorage.getItem('capturedVideo');
+        const response = await fetch(videoSrc);
+        const blob = await response.blob();
+        
+        // Sahi File Object
+        const file = new File([blob], `reel_${Date.now()}.mp4`, { type: "video/mp4" });
+
+        const formData = new FormData();
+        formData.append('userId', user._id || user.id); // Backend checks for userId
+        formData.append('username', user.username || user.name); // Consistent naming
+        formData.append('userPic', user.profilePic || "");
+        formData.append('productName', document.getElementById('pName').value);
+        formData.append('price', document.getElementById('pPrice').value);
+        formData.append('caption', document.getElementById('pCaption').value);
+        formData.append('type', 'reel'); // Specifically telling it's a reel
+        formData.append('media', file);
+
+        // API ENDPOINT FIX: /api/posts/create use karein jo backend mein define hai
+        const res = await fetch(`${API_BASE}/api/posts/create`, {
+            method: "POST",
+            body: formData
+        });
+
+        const result = await res.json();
+
+        if (res.ok && result.success) {
+            alert("🎉 Reel Published Successfully!");
+            sessionStorage.removeItem('capturedVideo');
+            window.location.href = 'index.html';
+        } else {
+            throw new Error(result.message || "Upload failed");
+        }
+    } catch (err) {
+        console.error("Upload Error:", err);
+        alert("Error: " + err.message);
+        publishBtn.disabled = false;
+        publishBtn.innerText = "Publish Reel 🚀";
+    }
+});
+    </script>
+</body>
+</html>

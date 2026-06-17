@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Smart Wallet 🪙</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Poppins', sans-serif; background: #000; margin: 0; padding: 20px; text-align: center; color: white; }
+        .wallet-card { background: linear-gradient(135deg, #f92c8b, #00f2ff); padding: 30px; border-radius: 20px; color: white; box-shadow: 0 10px 20px rgba(0,0,0,0.5); max-width: 400px; margin: 20px auto; }
+        .coin-balance { font-size: 48px; font-weight: bold; margin: 10px 0; }
+        .rupee-value { font-size: 18px; opacity: 0.9; }
+        .info-box { background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); margin-top: 20px; padding: 20px; border-radius: 15px; text-align: left; max-width: 400px; margin-left: auto; margin-right: auto; }
+        h3 { color: #00f2ff; margin-top: 0; }
+        .back-btn { margin-top: 20px; display: inline-block; text-decoration: none; color: #f92c8b; font-weight: bold; }
+        
+        #badgeContainer { margin-top: -10px; margin-bottom: 20px; }
+        #userBadge { padding: 8px 20px; border-radius: 25px; font-weight: bold; font-size: 12px; text-transform: uppercase; color: #000; background: #eee; }
+    </style>
+</head>
+<body>
+
+    <div class="wallet-card">
+        <div>Available Coins</div>
+        <div class="coin-balance" id="coinBalance">0</div>
+        <div class="rupee-value" id="rupeeValue">≈ ₹0.00</div>
+    </div>
+
+    <div id="badgeContainer">
+        <span id="userBadge">Member</span>
+    </div>
+
+    <div class="info-box">
+        <h3>How to Earn?</h3>
+        <p>💬 Har 10 comments par aapko ₹1 (10 coins) milte hain!</p>
+        <p>🛍️ In coins ko aap checkout par discount ke liye use kar sakte hain.</p>
+    </div>
+
+    <div class="info-box">
+        <h3>Transaction History</h3>
+        <div id="historyList">
+            <p style="color:#888; text-align:center;">Loading history...</p>
+        </div>
+    </div>
+
+    <a href="reels.html" class="back-btn">← Back to Reels</a>
+
+    <script>
+      const API_BASE = "http://localhost:5002";
+
+async function loadWallet() {
+    const userStr = localStorage.getItem('user');
+    if (!userStr) {
+        window.location.href = "login.html";
+        return;
+    }
+    const user = JSON.parse(userStr);
+    const userId = user.id || user._id;
+
+    try {
+        const res = await fetch(`${API_BASE}/api/wallet/balance/${userId}`);
+        const data = await res.json();
+        
+        // Safety check for balance
+        const balanceInRupees = parseFloat(data.balance) || 0;
+        const coins = Math.floor(balanceInRupees * 10);
+
+        document.getElementById('coinBalance').innerText = coins;
+        document.getElementById('rupeeValue').innerText = `≈ ₹${balanceInRupees.toFixed(2)}`;
+
+        // Badge Logic
+        const badge = document.getElementById('userBadge');
+        if (coins >= 500) {
+            badge.innerText = "🏆 Gold Member";
+            badge.style.background = "linear-gradient(45deg, #FFD700, #FFA500)";
+        } else if (coins >= 100) {
+            badge.innerText = "🥈 Silver Member";
+            badge.style.background = "linear-gradient(45deg, #C0C0C0, #E8E8E8)";
+        } else {
+            badge.innerText = "🥉 Bronze Member";
+            badge.style.background = "linear-gradient(45deg, #CD7F32, #A0522D)";
+            badge.style.color = "#fff";
+        }
+
+    } catch (err) {
+        console.error("Wallet Load Error:", err);
+        document.getElementById('historyList').innerHTML = "<p style='color:red;'>Server Sync Error</p>";
+    }
+}
+
+        async function loadHistory() {
+            const user = JSON.parse(localStorage.getItem('user'));
+            const userId = user.id || user._id;
+
+            try {
+                // Agar aapne history API nahi banayi hai, toh hum abhi ke liye ek placeholder dikhayenge
+                // Ya fir aap history fetch kar sakte hain agar backend ready hai
+                const list = document.getElementById('historyList');
+                
+                // Demo history (Kyuki current server.js mein history model nahi hai)
+                // Aap baad mein Message model ki tarah WalletHistory model bana sakte hain
+                list.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,0.1); padding:10px 0;">
+                        <div>
+                            <div style="font-weight:bold;">Comment Reward</div>
+                            <small style="color:#888;">Recent Activity</small>
+                        </div>
+                        <div style="color: #00f2ff; font-weight:bold;">+10 Coins</div>
+                    </div>
+                `;
+            } catch (err) {
+                console.error("Error loading history:", err);
+            }
+        }
+
+        window.onload = () => {
+            loadWallet();
+            loadHistory();
+        };
+    </script>
+</body>
+</html>

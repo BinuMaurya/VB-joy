@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Seller Dashboard - Smart Core</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/fa-fallback.css">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <style>
+        :root {
+            --neon-red: #ff4d6d;
+            --neon-blue: #00f2ff;
+            --dark-bg: #08080c;
+            --card-bg: #12121a;
+            --border: rgba(255, 255, 255, 0.08);
+            --success: #00ff7f;
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: white;
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            padding-bottom: 100px;
+        }
+
+        /* Business Header */
+        .header {
+            padding: 25px 20px;
+            background: linear-gradient(to bottom, #12121a, var(--dark-bg));
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .stats-mini { font-size: 10px; color: var(--neon-blue); font-weight: 700; text-transform: uppercase; }
+
+        /* Modern Tabs */
+        .order-tabs {
+            display: flex;
+            padding: 10px;
+            background: var(--card-bg);
+            margin: 15px;
+            border-radius: 15px;
+            border: 1px solid var(--border);
+        }
+
+        .tab {
+            flex: 1;
+            text-align: center;
+            font-size: 12px;
+            color: #777;
+            padding: 10px 5px;
+            cursor: pointer;
+            transition: 0.3s;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+
+        .tab.active {
+            color: white;
+            background: rgba(255, 255, 255, 0.05);
+            box-shadow: inset 0 0 10px rgba(255,255,255,0.05);
+            border: 1px solid var(--border);
+        }
+
+        /* Order Cards */
+        .orders-list { padding: 0 15px; }
+
+        .order-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 18px;
+            margin-bottom: 15px;
+            border: 1px solid var(--border);
+            position: relative;
+        }
+
+        .order-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 8px;
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+        .status-pending { background: rgba(255, 184, 0, 0.1); color: #ffb800; }
+        .status-packing { background: rgba(0, 242, 255, 0.1); color: var(--neon-blue); }
+        .status-shipped { background: rgba(0, 255, 127, 0.1); color: var(--success); }
+
+        .customer-row { 
+            display: flex; 
+            align-items: center; 
+            gap: 12px; 
+            background: rgba(255,255,255,0.03);
+            padding: 10px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+        }
+        .customer-img { width: 35px; height: 35px; border-radius: 10px; }
+
+        .product-info h4 { margin: 0; font-size: 15px; color: #efefef; }
+        .price-tag { color: var(--success); font-weight: 800; font-size: 16px; }
+
+        /* Action Buttons */
+        .action-btns { display: flex; gap: 10px; margin-top: 18px; }
+        .btn { 
+            flex: 1; padding: 14px; border-radius: 12px; border: none; 
+            font-weight: 700; cursor: pointer; font-size: 12px; transition: 0.2s;
+        }
+        .btn-accept { background: var(--success); color: #000; }
+        .btn-reject { background: transparent; color: var(--neon-red); border: 1px solid rgba(255, 77, 109, 0.3); }
+        .btn-dispatch { background: var(--neon-blue); color: #000; width: 100%; }
+
+        /* Navigation */
+        .seller-nav {
+            position: fixed; bottom: 0; width: 100%; display: flex;
+            justify-content: space-around; padding: 18px 0;
+            background: rgba(10, 10, 15, 0.95); backdrop-filter: blur(15px);
+            border-top: 1px solid var(--border);
+        }
+        .nav-link { color: #555; font-size: 20px; transition: 0.3s; }
+        .nav-link.active { color: var(--neon-red); transform: translateY(-3px); }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div>
+            <h2 style="margin: 0; font-size: 20px;">Orders</h2>
+            <div class="stats-mini">Live Terminal • <span id="orderCount">0</span> Active</div>
+        </div>
+        <i class="fa-solid fa-bell" style="color: #444;"></i>
+    </div>
+
+    <div class="order-tabs">
+        <div class="tab active" onclick="switchTab(this, 'pending')">New</div>
+        <div class="tab" onclick="switchTab(this, 'packing')">Packing</div>
+        <div class="tab" onclick="switchTab(this, 'shipped')">Shipped</div>
+        <div class="tab" onclick="switchTab(this, 'rejected')">Cancelled</div>
+    </div>
+
+    <div class="orders-list" id="ordersContainer">
+        </div>
+
+    <nav class="seller-nav">
+        <a href="seller-studio.html" class="nav-link"><i class="fa-solid fa-store"></i></a>
+        <a href="seller-post.html" class="nav-link"><i class="fa-solid fa-circle-plus"></i></a>
+        <a href="seller-orders.html" class="nav-link active"><i class="fa-solid fa-box-archive"></i></a>
+        <a href="seller-analytics.html" class="nav-link"><i class="fa-solid fa-chart-simple"></i></a>
+    </nav>
+
+<script>
+    const API_BASE = "http://localhost:5002";
+    let user = null;
+    try { user = JSON.parse(localStorage.getItem('user')) || null; } catch (e) { user = null; }
+    let currentTabStatus = 'pending';
+
+    // Socket: listen for new orders and status updates
+    let socket = null;
+    function initSocket() {
+        try {
+            socket = io(API_BASE);
+            if (user && (user._id || user.id)) {
+                const sId = user._id || user.id;
+                socket.emit('join_seller_room', sId);
+            }
+            socket.on('new_order_received', () => fetchOrders(currentTabStatus));
+            socket.on('order_status_updated', () => fetchOrders(currentTabStatus));
+        } catch (e) { console.warn('Socket init failed', e); }
+    }
+
+    // Robust renderer for order cards
+    function renderOrderCard(order) {
+        const status = (order.status || '').toLowerCase();
+        const statusClass = status.includes('pending') ? 'status-pending' : (status.includes('pack') ? 'status-packing' : (status.includes('ship') ? 'status-shipped' : (status.includes('cancel') || status.includes('reject') ? 'status-rejected' : 'status-pending')));
+        const statusLabel = status.charAt(0).toUpperCase() + status.slice(1);
+
+        const customerPic = order.customerPic ? (order.customerPic.startsWith('http') ? order.customerPic : API_BASE + order.customerPic) : `https://ui-avatars.com/api/?name=${encodeURIComponent(order.customerName || 'Cust')}`;
+
+        return `
+            <div class="order-card" id="order-${order._id}">
+                ${order.coinsUsed > 0 ? `<div class="coin-tag">🪙 ${order.coinsUsed} COINS</div>` : ''}
+                <div class="order-header">
+                    <div style="display:flex; gap:10px; align-items:center;">
+                        <img src="${customerPic}" class="customer-img" alt="customer">
+                        <div>
+                            <div style="font-weight:700;">${order.customerName || 'Customer'}</div>
+                            <div style="font-size:12px; color:#888">${order.address || ''}</div>
+                        </div>
+                    </div>
+                    <div><span class="status-badge ${statusClass}">${statusLabel}</span></div>
+                </div>
+                <div class="customer-row">
+                    <div style="flex:1">
+                        <div class="product-info"><h4>${order.productName || 'Item'}</h4></div>
+                        <div style="margin-top:6px; color:#bbb; font-size:13px;">Qty: ${order.quantity || 1}</div>
+                    </div>
+                    <div style="text-align:right">
+                        <div class="price-tag">₹${Number(order.totalAmount || 0).toFixed(2)}</div>
+                        <div style="font-size:12px; color:#666;">${new Date(order.createdAt || Date.now()).toLocaleString()}</div>
+                    </div>
+                </div>
+                <div class="action-btns">
+                    ${status.includes('cancel') || status.includes('reject') ? `<button class="btn btn-reject" onclick="updateStatus('${order._id}','pending')">Reopen</button>` : `<button class="btn btn-reject" onclick="updateStatus('${order._id}','cancelled')">Reject</button>`}
+                    ${status === 'pending' ? `<button class="btn btn-accept" onclick="updateStatus('${order._id}','packing')">Accept</button>` : ''}
+                    ${status === 'packing' ? `<button class="btn btn-dispatch" onclick="updateStatus('${order._id}','shipped')">Dispatch</button>` : ''}
+                </div>
+            </div>
+        `;
+    }
+
+    async function fetchOrders(status) {
+        const container = document.getElementById('ordersContainer');
+        container.innerHTML = '<div style="text-align:center; padding:50px; opacity:0.5;">Syncing with Terminal...</div>';
+
+        try {
+            if (!user || (!user._id && !user.id)) {
+                window.location.href = 'login.html';
+                return;
+            }
+            const userId = user._id || user.id;
+            const res = await fetch(`${API_BASE}/api/orders/seller/${userId}`);
+            if (!res.ok) throw new Error('Failed to fetch orders');
+            let allOrders = await res.json();
+            if (!Array.isArray(allOrders)) allOrders = Array.isArray(allOrders.orders) ? allOrders.orders : [];
+
+            // Normalize statuses: 'rejected' tab should show cancelled/rejected
+            const filteredOrders = allOrders.filter(o => {
+                const s = (o.status || '').toLowerCase();
+                if (status === 'rejected') return s.includes('cancel') || s.includes('reject');
+                return s === status.toLowerCase();
+            });
+
+            document.getElementById('orderCount').innerText = filteredOrders.length;
+
+            if (filteredOrders.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align:center; padding:100px 20px; opacity:0.3;">
+                        <i class="fa-solid fa-inbox" style="font-size:50px;"></i>
+                        <p style="margin-top:10px;">Clear as sky! No ${status} orders.</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = filteredOrders.map(order => renderOrderCard(order)).join('');
+        } catch (err) {
+            console.error('fetchOrders error:', err);
+            container.innerHTML = '<p style="text-align:center; color:var(--neon-red);">Connection Sync Error</p>';
+        }
+    }
+
+    async function updateStatus(orderId, newStatus) {
+        try {
+            const res = await fetch(`${API_BASE}/api/orders/status/${orderId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: newStatus })
+            });
+
+            if (res.ok) {
+                alert(`Order marked as ${newStatus.toUpperCase()}!`);
+                fetchOrders(currentTabStatus);
+            } else {
+                const err = await res.json().catch(() => ({ message: 'Unknown error' }));
+                alert(`Action failed: ${err.message || 'Server error'}`);
+            }
+        } catch (err) {
+            console.error('updateStatus error:', err);
+            alert('Action failed: Check server connection');
+        }
+    }
+
+    function switchTab(el, status) {
+        currentTabStatus = status;
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        el.classList.add('active');
+        fetchOrders(status);
+    }
+
+    window.onload = () => {
+        // Role check: Seller hona zaroori hai
+        if (!user || (user.role !== 'seller' && !user.isSeller)) {
+            alert("Access Denied: Sellers Only");
+            window.location.href = "login.html";
+        } else {
+            initSocket();
+            fetchOrders('pending');
+        }
+    };
+</script>
+</body>
+</html>

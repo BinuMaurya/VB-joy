@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Seller Studio - Smart Core</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/fa-fallback.css">
+    <style>
+        :root { --neon-blue: #00f2ff; --neon-red: #ff3d68; --glass: rgba(255,255,255,0.05); }
+        body { margin: 0; background: #000; color: white; font-family: 'Poppins', sans-serif; padding-bottom: 80px; }
+        
+        .studio-header { padding: 40px 20px 20px; background: linear-gradient(to bottom, rgba(0, 242, 255, 0.1), transparent); border-bottom: 1px solid #222; }
+        .studio-header h1 { margin: 0; font-size: 24px; font-weight: 800; }
+        .studio-header p { margin: 5px 0 0; font-size: 12px; color: #888; }
+
+        .main-card { margin: 20px; background: linear-gradient(135deg, #111, #000); border-radius: 25px; border: 1px solid var(--neon-blue); padding: 25px; position: relative; overflow: hidden; }
+        .main-card::after { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle, rgba(0, 242, 255, 0.1), transparent); pointer-events: none; }
+
+        .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 0 20px; }
+        .stat-box { background: var(--glass); padding: 15px; border-radius: 15px; border: 1px solid rgba(255,255,255,0.1); }
+        .stat-box b { display: block; font-size: 18px; color: var(--neon-blue); }
+        .stat-box span { font-size: 10px; color: #666; text-transform: uppercase; }
+
+        .tool-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; padding: 20px; }
+        .tool-btn { background: var(--glass); border: 1px solid rgba(255,255,255,0.1); padding: 20px; border-radius: 20px; text-align: center; cursor: pointer; transition: 0.3s; }
+        .tool-btn:active { transform: scale(0.95); background: rgba(255,255,255,0.1); }
+        .tool-btn i { font-size: 24px; color: var(--neon-red); margin-bottom: 10px; display: block; }
+        .tool-btn span { font-size: 12px; font-weight: 600; }
+
+        .enter-shop-btn { width: 100%; padding: 18px; background: var(--neon-blue); color: black; border: none; border-radius: 15px; font-weight: 800; font-size: 16px; cursor: pointer; margin-top: 15px; box-shadow: 0 10px 20px rgba(0, 242, 255, 0.3); }
+
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: rgba(0,0,0,0.9); display: flex; justify-content: space-around; padding: 15px 0; border-top: 1px solid #222; backdrop-filter: blur(10px); z-index: 1000; }
+        .nav-item { color: #555; font-size: 20px; text-decoration: none; transition: 0.3s; }
+        .nav-item.active { color: var(--neon-blue); }
+    </style>
+</head>
+<body>
+
+    <div class="studio-header">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+                <h1>Seller Studio</h1>
+                <p id="shopNameDisplay">Loading your shop...</p>
+            </div>
+            <i class="fa-solid fa-gear" style="font-size: 20px; color: #444;" onclick="location.href='seller-profile.html'"></i>
+        </div>
+    </div>
+
+    <div class="main-card">
+        <div style="font-size: 12px; color: var(--neon-blue); font-weight: bold; margin-bottom: 5px;">VIRTUAL SPACE</div>
+        <h2 style="margin:0;">Interactive Shop Room</h2>
+        <p style="font-size: 11px; color: #888; margin: 10px 0 20px;">Manage layout, themes, and showcase your products in 3D.</p>
+        <button class="enter-shop-btn" onclick="enterVirtualShop()">ENTER VIRTUAL SHOP <i class="fa-solid fa-arrow-right"></i></button>
+    </div>
+
+    <div class="stats-row">
+        <div class="stat-box">
+            <span id="revenueAmt">₹0.00</span>
+            <span>Earnings</span>
+        </div>
+        <div class="stat-box">
+            <span id="orderCount">0</span>
+            <span>New Orders</span>
+        </div>
+    </div>
+
+    <div class="tool-grid">
+        <div class="tool-btn" onclick="location.href='seller-post.html'">
+            <i class="fa-solid fa-square-plus"></i>
+            <span>Add Product</span>
+        </div>
+        <div class="tool-btn" onclick="location.href='seller-orders.html'">
+            <i class="fa-solid fa-box-archive"></i>
+            <span>Manage Orders</span>
+        </div>
+        <div class="tool-btn" onclick="location.href='seller-analytics.html'">
+            <i class="fa-solid fa-chart-line"></i>
+            <span>Insights</span>
+        </div>
+        <div class="tool-btn" onclick="location.href='chats.html'">
+            <i class="fa-solid fa-comments"></i>
+            <span>Customer Chats</span>
+        </div>
+    </div>
+
+    <nav class="bottom-nav">
+        <a href="index.html" class="nav-item"><i class="fa-solid fa-house"></i></a>
+        <a href="seller-studio.html" class="nav-item active"><i class="fa-solid fa-store"></i></a>
+        <a href="seller-post.html" class="nav-item"><i class="fa-solid fa-plus-circle"></i></a>
+        <a href="seller-analytics.html" class="nav-item"><i class="fa-solid fa-chart-pie"></i></a>
+        <a href="profile.html" class="nav-item"><i class="fa-solid fa-user"></i></a>
+    </nav>
+
+    <script>
+        const API_BASE = "http://localhost:5002";
+        const user = JSON.parse(localStorage.getItem('user'));
+        let shopId = new URLSearchParams(window.location.search).get('shopId');
+
+        async function initStudio() {
+            if (!user || (!user.isSeller && user.role !== 'seller')) {
+                alert("Access Restricted to Sellers");
+                location.href = 'index.html';
+                return;
+            }
+
+            // If shopId is not in URL, try fetching it from owner ID
+            if (!shopId) {
+                const res = await fetch(`${API_BASE}/api/shops/owner/${user._id || user.id}`);
+                const shop = await res.json();
+                if (shop) shopId = shop._id;
+                else {
+                    alert("Please register your shop first!");
+                    location.href = 'shop-register.html';
+                    return;
+                }
+            }
+
+            loadShopDetails();
+            loadStats();
+        }
+
+        async function loadShopDetails() {
+            const res = await fetch(`${API_BASE}/api/shops/details/${shopId}`);
+            const data = await res.json();
+            if (data.shop) {
+                document.getElementById('shopNameDisplay').innerText = data.shop.name + " • Live Hub";
+            }
+        }
+
+        async function loadStats() {
+            const res = await fetch(`${API_BASE}/api/seller/analytics/${user._id || user.id}`);
+            const data = await res.json();
+            document.getElementById('revenueAmt').innerText = `₹${(data.revenue || 0).toFixed(2)}`;
+            document.getElementById('orderCount').innerText = data.ordersCount || 0;
+        }
+
+        function enterVirtualShop() {
+            location.href = `virtual-shop.html?id=${shopId}`;
+        }
+
+        window.onload = initStudio;
+    </script>
+</body>
+</html>

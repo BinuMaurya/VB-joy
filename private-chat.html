@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+    <title>Private Chat - Ultra</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/fa-fallback.css">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/simple-peer/9.11.1/simplepeer.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/emoji-mart@latest/dist/browser.js"></script>
+    <style>
+        :root { --primary-glow: #3797f0; --sent-msg: linear-gradient(135deg, #ff4d6d, #ff758c); }
+        body { margin: 0; background: #000; color: #fff; font-family: 'Poppins', sans-serif; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        .chat-header { display: flex; align-items: center; padding: 15px; background: #16161e; border-bottom: 1px solid #222; }
+        .chat-container { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+        .message-card { max-width: 75%; padding: 12px; border-radius: 18px; font-size: 14px; position: relative; }
+        .sent { align-self: flex-end; background: var(--sent-msg); }
+        .received { align-self: flex-start; background: #262626; }
+        .bottom-bar { padding: 15px; background: #000; display: flex; align-items: center; gap: 10px; }
+        .input-box { flex: 1; background: #1c1c1c; border-radius: 25px; padding: 10px 15px; display: flex; align-items: center; border: 1px solid #333; }
+        .input-box input { background: transparent; border: none; color: white; flex: 1; outline: none; }
+        .call-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 5000; display: none; flex-direction: column; align-items: center; justify-content: center; }
+        #remoteVideo { width: 90%; border-radius: 20px; border: 2px solid #ff4d6d; }
+        .mic-active { color: #ff3b30; animation: pulse 1s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div class="chat-header">
+        <i class="fa-solid fa-arrow-left" onclick="history.back()" style="margin-right:15px; cursor:pointer;"></i>
+        <div style="flex:1;">
+            <b id="peerName">Loading...</b><br>
+            <small id="peerStatus" style="color:#4cd137">Online</small>
+        </div>
+        <div style="display:flex; gap:20px; font-size:1.2rem;">
+            <i class="fa-solid fa-phone" onclick="startCall('audio')"></i>
+            <i class="fa-solid fa-video" onclick="startCall('video')"></i>
+        </div>
+    </div>
+
+    <div class="chat-container" id="chatBox"></div>
+
+    <div id="emojiContainer" style="position: absolute; bottom: 80px; display: none;"></div>
+
+    <form class="bottom-bar" id="chatForm">
+        <i class="fa-regular fa-image" onclick="document.getElementById('mediaInput').click()" style="cursor:pointer;"></i>
+        <div class="input-box">
+            <input type="text" id="msgInput" placeholder="Message..." autocomplete="off">
+            <i class="fa-solid fa-microphone" id="micBtn" onclick="toggleVoiceNote()" style="cursor:pointer;"></i>
+        </div>
+        <button type="submit" style="background:none; border:none; color:#3797f0; font-weight:bold; cursor:pointer;">Send</button>
+        <input type="file" id="mediaInput" accept="image/*,video/*" style="display:none" onchange="sendMedia(this)">
+    </form>
+
+    <div id="callOverlay" class="call-overlay">
+        <h2 id="callTimer">Calling...</h2>
+        <video id="remoteVideo" autoplay playsinline></video>
+        <button onclick="endCall()" style="margin-top:20px; background:#ff3b30; color:white; border:none; padding:15px 30px; border-radius:30px;">End Call</button>
+    </div>
+
+    <script>
+        const API_BASE = "http://localhost:5002";
+        const socket = io(API_BASE);
+        const urlParams = new URLSearchParams(window.location.search);
+        const receiverId = urlParams.get('id');
+        const receiverName = urlParams.get('name') || "User";
+        const user = JSON.parse(localStorage.getItem('user'));
+
+        document.getElementById('peerName').innerText = receiverName;
+        socket.emit('join_room', user._id || user.id);
+
+        const chatBox = document.getElementById('chatBox');
+        let peer, localStream, mediaRecorder, audioChunks = [], isRecording = false;
+
+        // Load History
+        async function loadHistory() {
+            try {
+                const res = await fetch(`${API_BASE}/api/chat/messages/${user._id || user.id}/${receiverId}`);
+                const data = await res.json();
+                const messages = Array.isArray(data) ? data : (data.messages || []);
+                messages.forEach(m => appendMessage(m));
+            } catch(e) {}
+        }
+
+        function appendMessage(data) {
+            const isMe = data.senderId === (user._id || user.id);
+            const div = document.createElement('div');
+            div.className = `message-card ${isMe ? 'sent' : 'received'}`;
+            
+            if(data.type === 'media') div.innerHTML = `<img src="${API_BASE}${data.mediaUrl}" style="width:100%; border-radius:10px;">`;
+            else if(data.type === 'audio') div.innerHTML = `<audio controls src="${API_BASE}${data.mediaUrl}" style="width:200px;"></audio>`;
+            else div.innerText = data.text || data.message;
+
+            chatBox.appendChild(div);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        // Send Text
+        document.getElementById('chatForm').onsubmit = (e) => {
+            e.preventDefault();
+            const input = document.getElementById('msgInput');
+            if(!input.value.trim()) return;
+            const msg = { senderId: user._id || user.id, receiverId, text: input.value, type: 'text' };
+            socket.emit('send_message', msg);
+            appendMessage(msg);
+            input.value = '';
+        };
+
+        socket.on('receive_message', (data) => {
+            if(data.senderId === receiverId) appendMessage(data);
+        });
+
+        // --- Video Call Logic ---
+        async function startCall(type) {
+            document.getElementById('callOverlay').style.display = 'flex';
+            localStream = await navigator.mediaDevices.getUserMedia({ video: type === 'video', audio: true });
+            peer = new SimplePeer({ initiator: true, trickle: false, stream: localStream });
+            peer.on('signal', data => socket.emit('call_user', { userToCall: receiverId, signalData: data, from: user._id, name: user.username, type }));
+            peer.on('stream', stream => document.getElementById('remoteVideo').srcObject = stream);
+        }
+
+        socket.on('incoming_call', async (data) => {
+            if (confirm(`Call from ${data.name}?`)) {
+                document.getElementById('callOverlay').style.display = 'flex';
+                localStream = await navigator.mediaDevices.getUserMedia({ video: data.type === 'video', audio: true });
+                peer = new SimplePeer({ initiator: false, trickle: false, stream: localStream });
+                peer.on('signal', signal => socket.emit('answer_call', { signal, to: data.from }));
+                peer.on('stream', stream => document.getElementById('remoteVideo').srcObject = stream);
+                peer.signal(data.signal);
+            }
+        });
+
+        socket.on('call_accepted', signal => peer.signal(signal));
+
+        function endCall() { location.reload(); }
+
+        window.onload = loadHistory;
+    </script>
+</body>
+</html>

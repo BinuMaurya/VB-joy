@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Post Product - Smart Core</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --neon-red: #ff4d6d;
+            --neon-blue: #00f2ff;
+            --dark-bg: #0a0a0f;
+            --card-bg: #16161e;
+            --glass: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: white;
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            padding-bottom: 100px;
+        }
+
+        .header {
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            background: var(--card-bg);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .container { padding: 20px; max-width: 500px; margin: auto; }
+
+        /* Upload Box Styling */
+        .upload-box {
+            width: 100%;
+            height: 300px;
+            border: 2px dashed var(--border);
+            border-radius: 25px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            overflow: hidden;
+            position: relative;
+            background: var(--glass);
+            transition: 0.3s;
+        }
+
+        #preview-container {
+            width: 100%; height: 100%;
+            display: none;
+            position: absolute;
+            top: 0; left: 0;
+        }
+
+        #preview-container video, #preview-container img {
+            width: 100%; height: 100%; object-fit: cover;
+        }
+
+        .form-group { margin-top: 15px; }
+        label { display: block; font-size: 11px; font-weight: 700; color: #888; margin-bottom: 5px; text-transform: uppercase; }
+        
+        input, textarea, select {
+            width: 100%; padding: 14px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: white;
+            box-sizing: border-box;
+            outline: none;
+        }
+
+        .btn-post {
+            width: 100%; padding: 16px;
+            background: var(--neon-blue);
+            border: none; border-radius: 15px;
+            color: #000; font-weight: 700; font-size: 16px;
+            margin-top: 25px; cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0, 242, 255, 0.2);
+        }
+
+        .btn-post:disabled { background: #444; color: #888; }
+
+        /* Floating Editor Button */
+        .edit-overlay-btn {
+            position: absolute; bottom: 15px; right: 15px;
+            background: var(--neon-red); color: white;
+            border: none; padding: 10px 15px; border-radius: 50px;
+            font-weight: bold; font-size: 11px; z-index: 50;
+            cursor: pointer;
+        }
+
+        #status-msg { text-align: center; margin-top: 10px; font-size: 13px; }
+
+        .seller-nav {
+            position: fixed; bottom: 0; width: 100%;
+            display: flex; justify-content: space-around;
+            padding: 15px 0; background: #111;
+            border-top: 1px solid var(--border);
+        }
+        .nav-link { font-size: 24px; text-decoration: none; opacity: 0.4; }
+        .nav-link.active { opacity: 1; color: var(--neon-blue); }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <span onclick="window.location.href='seller-dashboard.html'" style="cursor: pointer;">✕</span>
+        <h2 style="margin: 0; font-size: 14px;">POST NEW PRODUCT</h2>
+        <div style="width: 20px;"></div>
+    </div>
+
+    <div class="container">
+        <form id="postForm">
+            <div class="upload-box" onclick="document.getElementById('mediaInput').click()">
+                <div id="upload-placeholder" style="text-align: center;">
+                    <span style="font-size: 40px;">🎬</span>
+                    <p style="font-size: 12px; color: #888;">Tap to upload video or photo</p>
+                </div>
+                <div id="preview-container"></div>
+                <input type="file" id="mediaInput" hidden accept="video/*,image/*" required>
+            </div>
+
+            <div class="form-group">
+                <label>Product Name</label>
+                <input type="text" id="productName" placeholder="Nike Shoes..." required>
+            </div>
+
+            <div class="form-group">
+                <label>Price (₹)</label>
+                <input type="number" id="price" placeholder="999" required>
+            </div>
+
+            <div class="form-group">
+                <label>Category</label>
+                <select id="category">
+                    <option value="fashion">Fashion</option>
+                    <option value="electronics">Electronics</option>
+                    <option value="food">Food</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Caption</label>
+                <textarea id="caption" rows="2" placeholder="Describe your product..."></textarea>
+            </div>
+
+            <button type="submit" class="btn-post" id="submitBtn">POST PRODUCT</button>
+            <div id="status-msg"></div>
+        </form>
+    </div>
+
+    <nav class="seller-nav">
+        <a href="seller-dashboard.html" class="nav-link">📊</a>
+        <a href="seller-post.html" class="nav-link active">➕</a>
+        <a href="profile.html" class="nav-link">🏪</a>
+    </nav>
+
+    <script>
+       const API_BASE = "http://localhost:5002";
+const mediaInput = document.getElementById('mediaInput');
+const previewContainer = document.getElementById('preview-container');
+const placeholder = document.getElementById('upload-placeholder');
+const submitBtn = document.getElementById('submitBtn');
+const statusMsg = document.getElementById('status-msg');
+
+// Utility & constants
+const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100 MB
+let currentObjectUrl = null;
+
+// 1. Live Preview Logic
+mediaInput.addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    // File type/size checks
+    if (!/^image\/|^video\//.test(file.type)) {
+        alert('Only images and videos are allowed.');
+        mediaInput.value = '';
+        return;
+    }
+    if (file.size > MAX_FILE_SIZE) {
+        alert('File is too large. Maximum allowed size is 100 MB.');
+        mediaInput.value = '';
+        return;
+    }
+
+    // Revoke previous object URL if any
+    if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
+    const url = URL.createObjectURL(file);
+    currentObjectUrl = url;
+
+    placeholder.style.display = 'none';
+    previewContainer.style.display = 'block';
+
+    if (file.type.startsWith('video/')) {
+        previewContainer.innerHTML = `
+            <video src="${url}" autoplay muted loop playsinline controls></video>
+            <button type="button" class="edit-overlay-btn" onclick="goToEditor()">✨ USE EDITOR</button>
+        `;
+    } else {
+        previewContainer.innerHTML = `<img src="${url}" alt="preview">`;
+    }
+});
+
+// 2. Submit Logic
+document.getElementById('postForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    let user = null;
+    try { user = JSON.parse(localStorage.getItem('user')) || null; } catch (e) { user = null; }
+
+    if (!user) {
+        alert("Please login first!");
+        window.location.href = 'login.html';
+        return;
+    }
+
+    // Role check
+    if (!(user.isSeller || user.role === 'seller')) {
+        alert('Only sellers can post products. Please upgrade to a seller account.');
+        return;
+    }
+
+    if (!mediaInput.files || !mediaInput.files[0]) {
+        alert('Please select a photo or video to upload.');
+        return;
+    }
+
+    const priceVal = Number(document.getElementById('price').value);
+    if (isNaN(priceVal) || priceVal < 0) {
+        alert('Please enter a valid price (0 or more).');
+        return;
+    }
+
+    const file = mediaInput.files[0];
+    if (!/^image\/|^video\//.test(file.type)) {
+        alert('Only images and videos are allowed.');
+        return;
+    }
+    if (file.size > MAX_FILE_SIZE) {
+        alert('File is too large. Maximum allowed size is 100 MB.');
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append('media', file);
+    formData.append('productName', document.getElementById('productName').value.trim());
+    formData.append('price', priceVal);
+    formData.append('category', document.getElementById('category').value);
+    formData.append('caption', document.getElementById('caption').value.trim());
+     formData.append('userId', user._id || user.id); // Changed from sellerId to userId
+    formData.append('username', user.username || user.name || 'seller');
+    formData.append('type', file.type.startsWith('video/') ? 'reel' : 'image');
+
+    submitBtn.disabled = true;
+    submitBtn.innerText = "🚀 Publishing...";
+    statusMsg.style.color = '#fff';
+    statusMsg.innerText = "Uploading your product...";
+
+    try {
+        const res = await fetch(`${API_BASE}/api/posts/create`, {
+            method: 'POST',
+            body: formData
+        });
+
+        if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            throw new Error(errBody.message || `Upload failed (${res.status})`);
+        }
+
+        const data = await res.json();
+        if (data && data.success) {
+            statusMsg.style.color = "var(--neon-blue)";
+            statusMsg.innerText = "✅ Product is now Live!";
+            // cleanup
+            mediaInput.value = '';
+            previewContainer.innerHTML = '';
+            placeholder.style.display = 'block';
+            if (currentObjectUrl) { URL.revokeObjectURL(currentObjectUrl); currentObjectUrl = null; }
+            setTimeout(() => window.location.href = 'index.html', 1200);
+            return;
+        }
+
+        throw new Error(data && data.message ? data.message : 'Upload failed');
+    } catch (err) {
+        statusMsg.style.color = "#ff4d6d";
+        statusMsg.innerText = "❌ Error: " + err.message;
+        submitBtn.disabled = false;
+        submitBtn.innerText = "POST PRODUCT";
+    }
+});
+
+// Editor placeholder to avoid runtime errors
+function goToEditor() {
+    alert('Editor is not implemented yet. You can upload and edit later in the studio.');
+    // Optionally: window.location.href = 'upload-reel.html';
+}
+    </script>
+</body>
+</html>

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Smart Search - Smart Core</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-red: #ff4d6d;
+            --neon-blue: #00f2ff;
+            --dark-bg: #0a0a0f;
+            --glass: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: white;
+            font-family: 'Poppins', sans-serif;
+            margin: 0; padding: 20px;
+        }
+
+        /* Search Header */
+        .search-box {
+            background: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: 30px;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 0 0 20px rgba(0, 242, 255, 0.1);
+            margin-bottom: 30px;
+        }
+
+        .search-box input {
+            background: none; border: none; color: white;
+            flex: 1; outline: none; font-size: 16px;
+        }
+
+        .mic-btn {
+            font-size: 20px; cursor: pointer; transition: 0.3s;
+        }
+
+        .mic-btn.active {
+            color: var(--neon-red);
+            filter: drop-shadow(0 0 10px var(--neon-red));
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse { 0% { scale: 1; } 50% { scale: 1.2; } 100% { scale: 1; } }
+
+        /* AI Suggestions */
+        .section-title { font-size: 12px; color: #666; text-transform: uppercase; margin-bottom: 15px; letter-spacing: 1px; }
+
+        .trending-chips { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 30px; }
+        
+        .chip {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            padding: 8px 18px;
+            border-radius: 50px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .chip:hover { border-color: var(--neon-blue); color: var(--neon-blue); }
+
+        /* Visual Category Grid */
+        .category-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .cat-card {
+            height: 100px;
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+            background: #1a1a2e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--border);
+        }
+
+        .cat-card img {
+            width: 100%; height: 100%; object-fit: cover;
+            opacity: 0.4; position: absolute;
+        }
+
+        .cat-card span { z-index: 1; font-weight: 600; font-size: 14px; }
+
+        /* Search Results Overlay */
+        #results {
+            margin-top: 20px;
+            display: none;
+        }
+
+        .result-item {
+            padding: 15px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="search-box">
+        <span onclick="history.back()">←</span>
+        <input type="text" id="searchInput" placeholder="Ask AI: Red sarees near me..." autocomplete="off">
+        <div class="mic-btn" id="micBtn">🎤</div>
+    </div>
+
+    <div id="defaultView">
+        <div class="section-title">Trending Now 🔥</div>
+        <div class="trending-chips">
+            <div class="chip">Custom Jewelry</div>
+            <div class="chip">Handmade Decor</div>
+            <div class="chip">Silk Sarees</div>
+            <div class="chip">Tech Gadgets</div>
+        </div>
+
+        <div class="section-title">Quick Browse</div>
+        <div class="category-grid">
+            <div class="cat-card">
+                <img src="https://images.unsplash.com/photo-1511406361295-0a5ff814c0ad?w=200">
+                <span>Fashion</span>
+            </div>
+            <div class="cat-card">
+                <img src="https://images.unsplash.com/photo-1555529771-7888783a18d3?w=200">
+                <span>Electronics</span>
+            </div>
+            <div class="cat-card">
+                <img src="https://images.unsplash.com/photo-1513519245088-0e12902e5a38?w=200">
+                <span>Home Decor</span>
+            </div>
+            <div class="cat-card">
+                <img src="https://images.unsplash.com/photo-1413708617479-50918bc877eb?w=200">
+                <span>Footwear</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="results">
+        </div>
+<script>
+    const API_BASE = "http://localhost:5002";
+    const searchInput = document.getElementById('searchInput');
+    const micBtn = document.getElementById('micBtn');
+    const defaultView = document.getElementById('defaultView');
+    const resultsArea = document.getElementById('results');
+
+    let searchTimeout;
+
+    // 1. Voice Recognition Logic
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+        const recognition = new SpeechRecognition();
+        recognition.lang = 'en-IN'; // Indian accent support
+
+        micBtn.onclick = () => {
+            recognition.start();
+            micBtn.classList.add('active');
+        };
+
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            searchInput.value = transcript;
+            micBtn.classList.remove('active');
+            handleSearch(transcript);
+        };
+
+        recognition.onerror = () => micBtn.classList.remove('active');
+    }
+
+    // 2. Debounced Search Logic
+    searchInput.oninput = (e) => {
+        clearTimeout(searchTimeout);
+        const query = e.target.value;
+        searchTimeout = setTimeout(() => {
+            handleSearch(query);
+        }, 500); // 500ms wait karega typing rukne ka
+    };
+
+    async function handleSearch(query) {
+        if (query.trim().length < 2) {
+            defaultView.style.display = 'block';
+            resultsArea.style.display = 'none';
+            return;
+        }
+
+        defaultView.style.display = 'none';
+        resultsArea.style.display = 'block';
+        resultsArea.innerHTML = `<p style="color:#888; text-align:center; font-size:12px;">AI is analyzing: "${query}"...</p>`;
+
+        try {
+            const res = await fetch(`${API_BASE}/api/search/ai?q=${encodeURIComponent(query)}`);
+            const data = await res.json();
+            renderResults(data);
+        } catch (err) {
+            resultsArea.innerHTML = `
+                <div class="result-item" style="border:none; opacity:0.5; text-align:center;">
+                    <p>No live results yet. AI core is initializing.</p>
+                </div>`;
+        }
+    }
+
+    function renderResults(data) {
+        if (!data || data.length === 0) {
+            resultsArea.innerHTML = `<p style="text-align:center; color:#555;">No matches found for this query.</p>`;
+            return;
+        }
+
+        resultsArea.innerHTML = data.map(item => `
+            <div class="result-item" onclick="window.location.href='product-details.html?id=${item._id}'">
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <img src="${item.mediaUrl ? API_BASE + item.mediaUrl : 'https://via.placeholder.com/50'}" 
+                         style="width:40px; height:40px; border-radius:10px; object-fit:cover;">
+                    <div>
+                        <div style="font-weight:600; font-size:14px;">${item.productName || item.name}</div>
+                        <div style="font-size:11px; color:#666;">₹${item.price || 'Market Price'}</div>
+                    </div>
+                </div>
+                <span style="color:var(--neon-blue); font-size:12px;">View</span>
+            </div>
+        `).join('');
+    }
+</script>
+    
+</body>
+</html>

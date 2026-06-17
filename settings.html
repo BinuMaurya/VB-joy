@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings - Smart Core</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --neon-red: #ff3d68; --neon-blue: #00f2ff; --bg: #000; --border: rgba(255,255,255,0.1); }
+        body { background: var(--bg); color: white; font-family: 'Poppins', sans-serif; margin: 0; }
+        .header { padding: 25px 20px; display: flex; align-items: center; border-bottom: 1px solid var(--border); }
+        .section { padding: 20px; border-bottom: 1px solid #111; }
+        .menu-item { display: flex; align-items: center; justify-content: space-between; padding: 15px 0; cursor: pointer; }
+        .account-badge { background: rgba(255,255,255,0.05); padding: 12px; border-radius: 12px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; border: 1px solid var(--border); }
+        .btn-add { color: var(--neon-blue); font-weight: 600; cursor: pointer; border: none; background: none; font-size: 14px; margin-top: 5px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <i class="fa-solid fa-arrow-left" onclick="history.back()" style="margin-right:20px; cursor:pointer;"></i>
+        <h2 style="margin:0; font-size:18px;">Settings</h2>
+    </div>
+    <div class="section">
+        <div style="font-size: 11px; color: #555; text-transform: uppercase; margin-bottom: 15px;">Accounts</div>
+        <div id="saved-accounts"></div>
+        <button class="btn-add" onclick="location.href='login.html?action=add'">+ Add New Account</button>
+    </div>
+    <div class="section">
+        <div class="menu-item" onclick="location.href='blocked-list.html'">
+            <span><i class="fa-solid fa-user-slash"></i> Blocked Accounts</span>
+            <i class="fa-solid fa-chevron-right"></i>
+        </div>
+    </div>
+    <div class="section" style="text-align: center; color: var(--neon-red); cursor: pointer;" onclick="logoutAll()">
+        Log Out All Accounts
+    </div>
+
+    <script>
+        const API_BASE = "http://localhost:5002";
+        const currentUser = JSON.parse(localStorage.getItem('user'));
+        
+        function loadAccounts() {
+            let accounts = JSON.parse(localStorage.getItem('saved_accounts')) || [];
+            if (currentUser && !accounts.find(a => (a._id || a.id) === (currentUser._id || currentUser.id))) {
+                accounts.push(currentUser);
+                localStorage.setItem('saved_accounts', JSON.stringify(accounts));
+            }
+
+            const container = document.getElementById('saved-accounts');
+            container.innerHTML = accounts.map(acc => `
+                <div class="account-badge" onclick="switchAccount('${acc._id || acc.id}')">
+                    <img src="${acc.profilePic.startsWith('http') ? acc.profilePic : API_BASE + acc.profilePic}" style="width:35px; height:35px; border-radius:50%; object-fit:cover;">
+                    <span style="flex:1; font-size:14px;">${acc.username}</span>
+                    ${(acc._id === currentUser._id || acc.id === currentUser.id) ? '<i class="fa-solid fa-circle-check" style="color:var(--neon-blue)"></i>' : ''}
+                </div>
+            `).join('');
+        }
+
+        function switchAccount(id) {
+            const accounts = JSON.parse(localStorage.getItem('saved_accounts'));
+            const target = accounts.find(a => (a._id === id || a.id === id));
+            if(target) {
+                localStorage.setItem('user', JSON.stringify(target));
+                location.href = 'index.html';
+            }
+        }
+
+        function logoutAll() {
+            localStorage.clear();
+            location.href = 'login.html';
+        }
+        window.onload = loadAccounts;
+    </script>
+</body>
+</html>

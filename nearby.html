@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nearby Local Gems</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        :root {
+            --neon-red: #ff4d6d;
+            --dark-bg: #0f0f15;
+            --glass: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            margin: 0; padding: 0;
+            background-color: var(--dark-bg);
+            font-family: 'Poppins', sans-serif;
+            color: white;
+            display: flex; justify-content: center;
+        }
+
+        .app-container {
+            width: 100%; max-width: 450px;
+            background: #16161e;
+            min-height: 100vh;
+            padding: 20px;
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        header {
+            display: flex; justify-content: space-between;
+            align-items: center; margin-bottom: 25px;
+        }
+
+        .back-btn { font-size: 22px; cursor: pointer; color: var(--neon-red); }
+        .page-title { font-size: 18px; font-weight: 600; flex-grow: 1; margin-left: 15px; }
+        
+        /* Nav Panel */
+        .nav-glass-panel {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 15px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .nav-item {
+            display: flex; flex-direction: column;
+            align-items: center; gap: 5px; cursor: pointer; transition: 0.3s;
+            text-decoration: none;
+        }
+
+        .icon-square {
+            width: 50px; height: 50px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px;
+        }
+
+        .nav-item:hover .icon-square { border-color: var(--neon-red); background: rgba(255, 77, 109, 0.1); }
+        .nav-item span { font-size: 10px; color: #888; text-align: center; }
+
+        #map {
+            width: 100%; height: 250px;
+            border-radius: 20px; margin-bottom: 20px;
+            border: 1px solid var(--glass-border);
+            z-index: 1;
+        }
+
+        .neon-btn {
+            background: linear-gradient(90deg, #ff4d6d, #ff758c);
+            color: white; border: none; padding: 12px 25px;
+            border-radius: 50px; font-weight: 600; font-size: 14px;
+            box-shadow: 0 5px 15px rgba(255, 77, 109, 0.4);
+            cursor: pointer; width: 100%; margin-bottom: 25px;
+        }
+
+        .shop-card {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px; padding: 15px;
+            display: flex; align-items: center; margin-bottom: 15px;
+        }
+
+        .shop-img { width: 70px; height: 70px; border-radius: 15px; object-fit: cover; margin-right: 15px; }
+        .shop-info h3 { margin: 0; font-size: 16px; color: white; }
+        .shop-info p { margin: 4px 0; font-size: 12px; color: #777; }
+
+        .user-marker { background: #ff4d6d; border: 2px solid white; border-radius: 50%; width: 12px; height: 12px; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <header>
+            <div class="back-btn" onclick="history.back()">←</div>
+            <div class="page-title">Local Gems</div>
+            <div style="font-size: 12px; color: var(--neon-red); font-weight: bold;">LIVE</div>
+        </header>
+
+        <div class="nav-glass-panel">
+            <div class="nav-item" onclick="fetchShops()">
+                <div class="icon-square">📍</div>
+                <span>Nearby</span>
+            </div>
+            <a href="reels.html" class="nav-item">
+                <div class="icon-square">🎬</div>
+                <span>Reels</span>
+            </a>
+            <a href="wallet.html" class="nav-item">
+                <div class="icon-square" style="border-color: #ffb800;">🪙</div>
+                <span>Wallet</span>
+            </a>
+            <a href="chat-list.html" class="nav-item">
+                <div class="icon-square">💬</div>
+                <span>Chat</span>
+            </a>
+        </div>
+
+        <div id="map"></div>
+
+        <button class="neon-btn" onclick="fetchShops()">Find Shops Near Me</button>
+
+        <div class="section-header" style="color: #888; font-size: 12px; letter-spacing: 1px; margin-bottom: 10px;">AVAILABLE STORES</div>
+        
+        <div class="shops-list" id="shopsContainer">
+            </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+       const API_BASE = "http://localhost:5002"; // Fixed URL
+let map;
+let markers = [];
+
+function initMap(lat, lng) {
+    if (map) {
+        map.setView([lat, lng], 14);
+        return;
+    }
+    map = L.map('map', { zoomControl: false }).setView([lat, lng], 14);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    // User Location Marker (Pulse Effect)
+    const userIcon = L.divIcon({ className: 'user-marker' });
+    L.marker([lat, lng], { icon: userIcon }).addTo(map).bindPopup("You are here");
+}
+
+async function fetchShops() {
+    if (!navigator.geolocation) return alert("Geolocation not supported by your browser");
+
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+        const { latitude, longitude } = pos.coords;
+        initMap(latitude, longitude);
+
+        try {
+            // Frontend call: nearby shops API
+            const res = await fetch(`${API_BASE}/api/shops/nearby?lat=${latitude}&lng=${longitude}`);
+            const shops = await res.json();
+            
+            renderShops(shops, latitude, longitude);
+            addShopMarkers(shops);
+        } catch (err) {
+            console.error("Shop fetch error", err);
+            // Demo for testing if backend fails
+            renderShops([{ _id: '1', name: 'Demo Shop', img: '', category: 'Fashion', lat: latitude+0.002, lng: longitude+0.002 }], latitude, longitude);
+        }
+    }, (err) => alert("Please enable Location to find shops near you"));
+}
+
+function renderShops(shops, uLat, uLng) {
+    const container = document.getElementById('shopsContainer');
+    if (!shops || shops.length === 0) {
+        container.innerHTML = "<p style='text-align:center; color:#555; margin-top:20px;'>No shops found in 5km radius.</p>";
+        return;
+    }
+
+    container.innerHTML = shops.map(shop => {
+        // Image logic check
+        const shopImg = shop.img || shop.image || '/uploads/default-shop.png';
+        const shopImageUrl = shopImg.startsWith('http') ? shopImg : `${API_BASE}${shopImg}`;
+
+        return `
+            <div class="shop-card" onclick="window.location.href='seller-profile.html?shopId=${shop._id}'">
+                <img src="${shopImageUrl}" class="shop-img" onerror="this.src='https://ui-avatars.com/api/?name=${shop.name}'">
+                <div class="shop-info">
+                    <h3>${shop.name}</h3>
+                    <p>${shop.category || 'Local Store'}</p>
+                    <span style="color:var(--neon-red); font-size:10px; font-weight:bold;">OPEN NOW</span>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function addShopMarkers(shops) {
+    markers.forEach(m => map.removeLayer(m));
+    markers = [];
+
+    shops.forEach(shop => {
+        const sLat = shop.lat || (shop.location && shop.location.coordinates[1]);
+        const sLng = shop.lng || (shop.location && shop.location.coordinates[0]);
+
+        if (sLat && sLng) {
+            const m = L.marker([sLat, sLng]).addTo(map).bindPopup(`<b>${shop.name}</b>`);
+            markers.push(m);
+        }
+    });
+}
+
+window.onload = fetchShops;
+    </script>
+</body>
+</html>

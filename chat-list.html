@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Messages - Smart Core</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/fa-fallback.css">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <style>
+        :root {
+            --dark-bg: #000000;
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --neon-blue: #00f2ff;
+            --neon-red: #ff3d68;
+        }
+
+        body {
+            margin: 0; padding: 0; background: var(--dark-bg);
+            color: white; font-family: 'Poppins', sans-serif;
+        }
+
+        /* Header */
+        .chat-header {
+            padding: 20px; display: flex; align-items: center;
+            position: sticky; top: 0; background: var(--dark-bg); z-index: 100;
+        }
+        .chat-header h2 { flex-grow: 1; margin: 0; font-size: 1.5rem; }
+        .back-btn { font-size: 1.2rem; margin-right: 15px; cursor: pointer; }
+
+        /* Search Bar */
+        .search-container {
+            padding: 0 20px 15px;
+        }
+        .search-box {
+            background: var(--glass-bg); border-radius: 12px;
+            display: flex; align-items: center; padding: 10px 15px;
+        }
+        .search-box input {
+            background: transparent; border: none; color: white;
+            width: 100%; outline: none; margin-left: 10px;
+        }
+
+        /* Chat List Items */
+        .chat-container { padding: 10px 0; }
+        
+        .chat-item {
+            display: flex; align-items: center; padding: 15px 20px;
+            border-bottom: 0.5px solid #222; transition: 0.2s;
+            cursor: pointer; text-decoration: none; color: inherit;
+        }
+        .chat-item:active { background: #111; }
+
+        .chat-avatar {
+            width: 55px; height: 55px; border-radius: 50%;
+            object-fit: cover; margin-right: 15px;
+            border: 1.5px solid var(--neon-blue);
+        }
+
+        .chat-info { flex-grow: 1; }
+        .chat-info .name { font-weight: 600; font-size: 1rem; display: block; }
+        .chat-info .last-msg { color: #888; font-size: 0.85rem; }
+
+        .chat-meta { text-align: right; }
+        .chat-meta .time { font-size: 0.75rem; color: #555; }
+        .unread-badge {
+            background: var(--neon-red); color: white;
+            font-size: 0.7rem; padding: 2px 6px;
+            border-radius: 10px; margin-top: 5px; display: inline-block;
+        }
+
+        /* Online Status */
+        .online-dot {
+            width: 12px; height: 12px; background: #00ff00;
+            border: 2px solid black; border-radius: 50%;
+            position: absolute; bottom: 0; right: 0;
+        }
+        .avatar-wrapper { position: relative; }
+    </style>
+</head>
+<body>
+
+    <div class="chat-header">
+        <i class="fa-solid fa-arrow-left back-btn" onclick="window.location.href='index.html'"></i>
+        <h2>Messages</h2>
+        <i class="fa-solid fa-pen-to-square"></i>
+    </div>
+
+    <div class="search-container">
+        <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass" style="color:#555"></i>
+            <input type="text" placeholder="Search friends or sellers..." id="chatSearch">
+        </div>
+    </div>
+
+    <div class="chat-container" id="conversations-list">
+        <a href="chat.html?id=seller123&name=Alex Store" class="chat-item">
+            <div class="avatar-wrapper">
+                <img src="https://i.pravatar.cc/150?u=alex" class="chat-avatar">
+                <div class="online-dot"></div>
+            </div>
+            <div class="chat-info">
+                <span class="name">Alex Store</span>
+                <span class="last-msg">Is the neon jacket available?</span>
+            </div>
+            <div class="chat-meta">
+                <div class="time">12:45 PM</div>
+                <div class="unread-badge">2</div>
+            </div>
+        </a>
+
+        <a href="chat.html?id=user456&name=Sarah J" class="chat-item">
+            <div class="avatar-wrapper">
+                <img src="https://i.pravatar.cc/150?u=sarah" class="chat-avatar">
+            </div>
+            <div class="chat-info">
+                <span class="name">Sarah J</span>
+                <span class="last-msg">Sent you a photo</span>
+            </div>
+            <div class="chat-meta">
+                <div class="time">Yesterday</div>
+            </div>
+        </a>
+        <a href="private-chat.html"></a>
+
+        </div>
+
+    <script>
+        const API_BASE = "http://localhost:5002";
+
+        // Backend se chat list fetch karne ka logic
+// Backend se chat list fetch karne ka logic
+async function loadChatList() {
+    try {
+        const user = JSON.parse(localStorage.getItem('user'));
+        if(!user) return;
+
+        // user.id ki jagah user._id try karein agar login logic mein _id hai
+        const userId = user._id || user.id; 
+        const res = await fetch(`${API_BASE}/api/chats/conversations/${userId}`);
+        const chats = await res.json();
+        
+        const list = document.getElementById('conversations-list');
+        if(chats && chats.length > 0) {
+            list.innerHTML = ''; 
+            chats.forEach(chat => {
+                // Check agar profilePic path hai ya full URL
+                const pfp = chat.profilePic.startsWith('http') ? chat.profilePic : `${API_BASE}${chat.profilePic}`;
+                
+                list.innerHTML += `
+                    <a href="private-chat.html?id=${chat.otherUserId}&name=${chat.username}" class="chat-item">
+                        <div class="avatar-wrapper">
+                            <img src="${pfp}" class="chat-avatar" onerror="this.src='https://ui-avatars.com/api/?name=${chat.username}'">
+                        </div>
+                        <div class="chat-info">
+                            <span class="name">${chat.username}</span>
+                            <span class="last-msg">${chat.lastMessage}</span>
+                        </div>
+                        <div class="chat-meta">
+                            <div class="time">${chat.time}</div>
+                        </div>
+                    </a>
+                `;
+            });
+        }
+    } catch(e) {
+        console.log("Using demo data because backend is unreachable.");
+    }
+}
+
+        // Search filtering logic
+        document.getElementById('chatSearch').addEventListener('input', function(e) {
+            const term = e.target.value.toLowerCase();
+            const items = document.querySelectorAll('.chat-item');
+            items.forEach(item => {
+                const name = item.querySelector('.name').innerText.toLowerCase();
+                item.style.display = name.includes(term) ? 'flex' : 'none';
+            });
+        });
+
+        window.onload = loadChatList;
+    </script>
+</body>
+</html>

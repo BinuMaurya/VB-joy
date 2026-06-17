@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shop Insights - Seller Center</title>
+    <style>
+        :root {
+            --neon-red: #ff4d6d;
+            --dark-bg: #0f0f15;
+            --card-bg: #1c1c24;
+            --glass: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: white;
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            padding-bottom: 100px;
+        }
+
+        .header {
+            padding: 25px 20px;
+            border-bottom: 1px solid var(--border);
+            background: var(--card-bg);
+        }
+
+        .container { padding: 20px; }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: var(--glass);
+            padding: 20px;
+            border-radius: 18px;
+            border: 1px solid var(--border);
+            text-align: center;
+        }
+
+        .stat-card h2 { margin: 5px 0; font-size: 20px; color: var(--neon-red); }
+        .stat-card p { margin: 0; font-size: 11px; color: #888; text-transform: uppercase; }
+
+        /* Chart Placeholder */
+        .chart-container {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 20px;
+            margin-bottom: 25px;
+            border: 1px solid var(--border);
+        }
+
+        .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .chart-placeholder {
+            width: 100%;
+            height: 150px;
+            background: linear-gradient(transparent 50%, rgba(255, 77, 109, 0.1) 100%);
+            border-bottom: 2px solid var(--neon-red);
+            display: flex;
+            align-items: flex-end;
+            gap: 10px;
+            padding-bottom: 5px;
+        }
+
+        .bar { flex: 1; background: var(--neon-red); border-radius: 3px 3px 0 0; opacity: 0.6; }
+
+        /* Top Products List */
+        .top-products {
+            background: var(--glass);
+            border-radius: 20px;
+            padding: 15px;
+        }
+
+        .product-row {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .product-img { width: 50px; height: 50px; border-radius: 10px; object-fit: cover; }
+        .product-name { flex: 1; font-size: 14px; }
+        .sales-count { font-weight: bold; color: #28a745; font-size: 12px; }
+
+        /* Seller Bottom Nav */
+        .seller-nav {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-around;
+            padding: 15px 0;
+            background: #16161e;
+            border-top: 1px solid var(--border);
+            z-index: 1000;
+        }
+        .nav-link { font-size: 24px; text-decoration: none; opacity: 0.5; }
+        .nav-link.active { opacity: 1; filter: drop-shadow(0 0 5px var(--neon-red)); }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h2 style="margin: 0; font-size: 20px;">Shop Analytics 📊</h2>
+        <p style="margin: 5px 0 0; font-size: 12px; color: #888;">Performance for last 30 days</p>
+    </div>
+
+    <div class="container">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <p>Total Revenue</p>
+                <h2>₹84,250</h2>
+            </div>
+            <div class="stat-card">
+                <p>Orders</p>
+                <h2>128</h2>
+            </div>
+            <div class="stat-card">
+                <p>Page Views</p>
+                <h2>4.2K</h2>
+            </div>
+            <div class="stat-card">
+                <p>Followers</p>
+                <h2>856</h2>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <div class="chart-header">
+                <span style="font-size: 14px; font-weight: bold;">Weekly Sales</span>
+                <span style="font-size: 10px; color: #28a745;">+12.5% ↑</span>
+            </div>
+            <div class="chart-placeholder">
+                <div class="bar" style="height: 40%;"></div>
+                <div class="bar" style="height: 60%;"></div>
+                <div class="bar" style="height: 35%;"></div>
+                <div class="bar" style="height: 80%;"></div>
+                <div class="bar" style="height: 95%;"></div>
+                <div class="bar" style="height: 50%;"></div>
+                <div class="bar" style="height: 70%;"></div>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 9px; color: #555; margin-top: 10px;">
+                <span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span>
+            </div>
+        </div>
+
+        <h3 style="font-size: 16px; margin-bottom: 15px;">Top Selling Products</h3>
+        <div class="top-products">
+            <div class="product-row">
+                <img src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=100" class="product-img">
+                <div class="product-name">Silk Party Wear Saree</div>
+                <div class="sales-count">42 Sold</div>
+            </div>
+            <div class="product-row">
+                <img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=100" class="product-img">
+                <div class="product-name">Smart Watch Series 7</div>
+                <div class="sales-count">38 Sold</div>
+            </div>
+            <div class="product-row" style="border: none;">
+                <img src="https://images.unsplash.com/photo-1572635196237-14b3f281503f?w=100" class="product-img">
+                <div class="product-name">RayBan Sunglasses</div>
+                <div class="sales-count">15 Sold</div>
+            </div>
+        </div>
+    </div>
+
+    <nav class="seller-nav">
+        <a href="shops.html" class="nav-link">🏪</a>
+        <a href="seller-post.html" class="nav-link">➕</a>
+        <a href="seller-orders.html" class="nav-link">📦</a>
+        <a href="shop-details.html" class="nav-link active">📊</a>
+        <a href="seller-profile.html" class="nav-link">👤</a>
+    </nav>
+    <script>
+    const API_BASE = "http://localhost:5002";
+    const user = JSON.parse(localStorage.getItem('user'));
+
+    async function fetchAnalytics() {
+        if (!user || (!user._id && !user.id)) {
+            alert("Session expired. Please login again.");
+            window.location.href = "login.html";
+            return;
+        }
+
+        try {
+            const sellerId = user._id || user.id;
+            const res = await fetch(`${API_BASE}/api/seller/analytics/${sellerId}`);
+            const data = await res.json();
+
+            if (res.ok) {
+                // IDs ka use karke UI update karein (Ensure to add these IDs in your HTML)
+                if(document.getElementById('revenue')) document.getElementById('revenue').innerText = `₹${data.totalRevenue || 0}`;
+                if(document.getElementById('orders')) document.getElementById('orders').innerText = data.totalOrders || 0;
+                if(document.getElementById('views')) document.getElementById('views').innerText = data.pageViews || 0;
+                if(document.getElementById('followers')) document.getElementById('followers').innerText = data.followersCount || 0;
+
+                // Top Products render karein
+                renderTopProducts(data.topProducts);
+            }
+        } catch (err) {
+            console.error("Analytics Error:", err);
+            // Error hone par purana static data hi dikhta rahega
+        }
+    }
+
+    function renderTopProducts(products) {
+        const container = document.querySelector('.top-products');
+        if (!products || products.length === 0) {
+            container.innerHTML = "<p style='text-align:center; padding:20px; font-size:12px; opacity:0.5;'>No sales data found.</p>";
+            return;
+        }
+
+        container.innerHTML = products.map(p => `
+            <div class="product-row">
+                <img src="${p.imageUrl.startsWith('http') ? p.imageUrl : API_BASE + p.imageUrl}" 
+                     class="product-img" 
+                     onerror="this.src='https://via.placeholder.com/50'">
+                <div class="product-name">${p.name}</div>
+                <div class="sales-count">${p.sales} Sold</div>
+            </div>
+        `).join('');
+    }
+
+    window.onload = fetchAnalytics;
+</script>
+</body>
+</html>

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Details - Smart Core</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-red: #ff4d6d;
+            --neon-gold: #ffb800;
+            --dark-bg: #0a0a0f;
+            --card-bg: #16161e;
+            --glass: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: white;
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            padding-bottom: 110px;
+        }
+
+        /* Image Section with Glass Header */
+        .product-hero {
+            width: 100%;
+            height: 45vh;
+            background: #000;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .product-hero img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .header-actions {
+            position: absolute;
+            top: 20px;
+            width: 90%;
+            display: flex;
+            justify-content: space-between;
+            z-index: 10;
+        }
+
+        .back-btn, .fav-btn {
+            background: rgba(0,0,0,0.6);
+            width: 45px; height: 45px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            backdrop-filter: blur(10px); cursor: pointer;
+            border: 1px solid var(--border);
+        }
+
+        /* Content Area */
+        .content {
+            padding: 30px 20px;
+            background: var(--card-bg);
+            border-radius: 35px 35px 0 0;
+            margin-top: -35px;
+            position: relative;
+            box-shadow: 0 -10px 30px rgba(0,0,0,0.5);
+        }
+
+        .shop-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .shop-info img { width: 35px; height: 35px; border-radius: 50%; }
+
+        .price-tag {
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--neon-red);
+            margin: 10px 0;
+        }
+
+        /* Rewards Box */
+        .reward-box {
+            background: linear-gradient(90deg, rgba(255, 184, 0, 0.1), transparent);
+            border-left: 4px solid var(--neon-gold);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .reward-box span { color: var(--neon-gold); font-weight: 600; font-size: 13px; }
+
+        /* Action Bar */
+        .action-bar {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            background: #111;
+            padding: 20px;
+            display: flex;
+            gap: 12px;
+            box-sizing: border-box;
+            border-top: 1px solid var(--border);
+            z-index: 100;
+        }
+
+        .btn-cart {
+            width: 60px;
+            height: 60px;
+            border-radius: 18px;
+            border: 1px solid var(--border);
+            background: var(--glass);
+            color: white;
+            font-size: 20px;
+        }
+
+        .btn-buy {
+            flex: 1;
+            border-radius: 18px;
+            background: var(--neon-red);
+            color: white;
+            border: none;
+            font-weight: 700;
+            font-size: 16px;
+            text-transform: uppercase;
+            box-shadow: 0 10px 20px rgba(255, 77, 109, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <a href="private-chat.html "></a>
+    <div class="product-hero">
+        <div class="header-actions">
+            <div class="back-btn" onclick="history.back()">←</div>
+            <div class="fav-btn">❤️</div>
+        </div>
+        <img id="pImg" src="" alt="Product">
+    </div>
+
+    <div class="content">
+        <div class="shop-info" id="shopRef" onclick="goToShop()">
+            <img src="https://via.placeholder.com/50" id="sImg">
+            <div>
+                <div id="pShop" style="font-weight: 600; font-size: 14px;">Shop Loading...</div>
+                <div style="font-size: 11px; color: #888;">Visit Store Profile →</div>
+            </div>
+        </div>
+
+        <h1 id="pName" style="font-size: 24px; margin-bottom: 5px;">Product Name</h1>
+        <div class="price-tag" id="pPrice">₹0</div>
+
+        <div class="reward-box">
+            <a href="checkout.html"></a>
+            <div>
+                <span>🪙 Pay with Coins</span>
+                <p style="font-size: 11px; margin: 5px 0 0 0; color: #aaa;">Use your wallet balance to get 10% OFF</p>
+            </div>
+            <div id="userWallet" style="font-weight: bold;">0</div>
+        </div>
+
+        <h3 style="font-size: 16px; margin-top: 25px;">Description</h3>
+        <p id="pDesc" style="color: #aaa; font-size: 14px; line-height: 1.6;">Product details loading...</p>
+    </div>
+
+    <div class="action-bar">
+        <button class="btn-cart" onclick="addToCart()">🛒</button>
+        <button class="btn-buy" onclick="checkoutNow()">Buy Now</button>
+    </div>
+
+    <script>
+       const API_BASE = "http://localhost:5002";
+const urlParams = new URLSearchParams(window.location.search);
+const productId = urlParams.get('id');
+
+async function loadProduct() {
+    try {
+        const res = await fetch(`${API_BASE}/api/posts/${productId}`);
+        const product = await res.json();
+
+        if (!product) throw new Error("Product not found");
+
+        document.getElementById('pName').innerText = product.name || product.productName;
+        document.getElementById('pPrice').innerText = `₹${product.price}`;
+        document.getElementById('pDesc').innerText = product.description || product.caption;
+        
+        // Image Logic: Handle both full URLs and relative paths
+        const imgPath = product.mediaUrl || product.image;
+        document.getElementById('pImg').src = imgPath.startsWith('http') ? imgPath : `${API_BASE}${imgPath}`;
+
+        // Load Shop Info
+        if (product.sellerId) {
+            try {
+                const sRes = await fetch(`${API_BASE}/api/shops/${product.sellerId}`);
+                const shop = await sRes.json();
+                document.getElementById('pShop').innerText = shop.name;
+                document.getElementById('sImg').src = shop.profilePic ? `${API_BASE}${shop.profilePic}` : 'https://via.placeholder.com/50';
+                window.currentShopId = shop._id;
+            } catch(e) { 
+                document.getElementById('pShop').innerText = "Premium Seller"; 
+            }
+        }
+
+        // Wallet Balance Logic
+        const storedUser = JSON.parse(localStorage.getItem('user'));
+        if (storedUser) {
+            const wRes = await fetch(`${API_BASE}/api/wallet/balance/${storedUser._id || storedUser.id}`);
+            const wallet = await wRes.json();
+            document.getElementById('userWallet').innerText = `🪙 ${ (wallet.balance || 0) * 10 }`;
+        }
+
+        window.currentProduct = product;
+    } catch (err) {
+        console.error("Error loading product:", err);
+    }
+}
+
+        function goToShop() {
+            window.location.href = `seller-profile.html?shopId=${window.currentShopId}`;
+        }
+
+        function addToCart() {
+            let cart = JSON.parse(localStorage.getItem('cart')) || [];
+            cart.push(window.currentProduct);
+            localStorage.setItem('cart', JSON.stringify(cart));
+            alert("Added to cart! 🛍️");
+        }
+
+        function checkoutNow() {
+            localStorage.setItem('checkout_item', JSON.stringify(window.currentProduct));
+            window.location.href = "checkout.html";
+        }
+
+        window.onload = loadProduct;
+    </script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Messages - Smart Core</title>
+    <link rel="stylesheet" href="css/fa-fallback.css">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <style>
+        :root { --neon-red: #ff4d6d; --dark-bg: #0a0a0f; --card-bg: #16161e; }
+        body { background: var(--dark-bg); color: white; font-family: 'Poppins', sans-serif; margin: 0; }
+        .header { padding: 20px; background: var(--card-bg); display: flex; align-items: center; border-bottom: 1px solid #222; position: sticky; top:0; z-index:10; }
+        .chat-list { padding: 10px; }
+        .chat-item { display: flex; align-items: center; padding: 15px; background: var(--card-bg); border-radius: 15px; margin-bottom: 10px; cursor: pointer; border: 1px solid #222; transition: 0.3s; }
+        .chat-item:hover { border-color: var(--neon-red); transform: translateX(5px); }
+        .user-img { width: 55px; height: 55px; border-radius: 50%; border: 2px solid var(--neon-red); margin-right: 15px; }
+        .chat-info h4 { margin: 0; font-size: 16px; }
+        .chat-info p { margin: 5px 0 0; font-size: 13px; color: #888; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <i class="fas fa-arrow-left" onclick="history.back()" style="margin-right:15px; color:var(--neon-red); cursor:pointer;"></i>
+        <h2 style="margin:0; font-size:18px;">Messages</h2>
+    </div>
+
+    <div class="chat-list" id="inboxList">
+        <p style="text-align:center; margin-top:50px; opacity:0.5;">Loading conversations...</p>
+    </div>
+
+    <script>
+        const API_BASE = "http://localhost:5002";
+        const user = JSON.parse(localStorage.getItem('user'));
+
+        async function loadInbox() {
+            if(!user) return window.location.href = 'login.html';
+            try {
+                const res = await fetch(`${API_BASE}/api/chats/conversations/${user._id || user.id}`);
+                const chats = await res.json();
+                const container = document.getElementById('inboxList');
+                
+                if(chats.length === 0) {
+                    container.innerHTML = "<p style='text-align:center; padding:50px;'>No messages yet.</p>";
+                    return;
+                }
+
+                container.innerHTML = chats.map(chat => `
+                    <div class="chat-item" onclick="window.location.href='private-chat.html?id=${chat.otherUserId}&name=${chat.username}'">
+                        <img src="${chat.profilePic.startsWith('http') ? chat.profilePic : API_BASE + chat.profilePic}" class="user-img" onerror="this.src='https://ui-avatars.com/api/?name=${chat.username}'">
+                        <div class="chat-info">
+                            <h4>${chat.username}</h4>
+                            <p>${chat.lastMessage}</p>
+                        </div>
+                    </div>
+                `).join('');
+            } catch(e) { console.log("Inbox error", e); }
+        }
+        window.onload = loadInbox;
+    </script>
+</body>
+</html>

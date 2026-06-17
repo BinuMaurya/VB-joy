@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seller Profile - Smart Core</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --neon-blue: #00f2ff;
+            --neon-pink: #ff4d6d;
+            --dark-bg: #0a0a0f;
+            --glass: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: white;
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            padding-bottom: 50px;
+        }
+
+        /* Profile Header Section */
+        .profile-header {
+            text-align: center;
+            padding: 50px 20px 30px;
+            background: linear-gradient(to bottom, rgba(0, 242, 255, 0.15), transparent);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .img-container {
+            position: relative;
+            display: inline-block;
+        }
+
+        .profile-img {
+            width: 110px; height: 110px;
+            border-radius: 50%;
+            border: 3px solid var(--neon-blue);
+            box-shadow: 0 0 25px rgba(0, 242, 255, 0.4);
+            object-fit: cover;
+        }
+
+        .edit-pic-icon {
+            position: absolute; bottom: 5px; right: 5px;
+            background: var(--neon-blue); color: black;
+            width: 30px; height: 30px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; cursor: pointer; border: 2px solid var(--dark-bg);
+        }
+
+        /* Stats Grid */
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            padding: 25px;
+            max-width: 450px;
+            margin: auto;
+        }
+
+        .stat-box {
+            background: var(--glass);
+            border: 1px solid var(--border);
+            padding: 15px 5px;
+            border-radius: 18px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .stat-number {
+            display: block; font-size: 20px; font-weight: 800; color: var(--neon-blue);
+        }
+
+        .stat-label { font-size: 10px; color: #888; text-transform: uppercase; letter-spacing: 1px; }
+
+        /* Form Section */
+        .form-container {
+            max-width: 400px;
+            margin: 20px auto;
+            padding: 0 25px;
+        }
+
+        label { font-size: 11px; color: var(--neon-blue); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+
+        input {
+            width: 100%; padding: 14px; margin: 8px 0 20px 0;
+            background: var(--glass); border: 1px solid var(--border);
+            border-radius: 12px; color: white; box-sizing: border-box;
+            outline: none; transition: 0.3s;
+        }
+
+        input:focus { border-color: var(--neon-blue); box-shadow: 0 0 10px rgba(0, 242, 255, 0.1); }
+
+        .save-btn {
+            background: linear-gradient(45deg, var(--neon-blue), #00a2ff);
+            color: black; border: none; padding: 16px;
+            border-radius: 30px; font-weight: 800; width: 100%;
+            cursor: pointer; box-shadow: 0 8px 20px rgba(0, 242, 255, 0.3);
+            transition: 0.3s; margin-top: 10px;
+        }
+
+        .save-btn:active { transform: scale(0.95); }
+        
+        .back-link { position: absolute; top: 20px; left: 20px; color: white; text-decoration: none; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <a href="javascript:history.back()" class="back-link">← Back</a>
+
+    <div class="profile-header">
+        <div class="img-container">
+            <img src="default-avatar.png" id="sellerImg" class="profile-img">
+            <label for="picUpload" class="edit-pic-icon">📷</label>
+            <input type="file" id="picUpload" style="display:none" onchange="uploadPic(this)">
+        </div>
+        <h2 id="displayShopName" style="margin: 15px 0 5px; font-weight: 800;">Loading...</h2>
+        <p id="displayCategory" style="font-size: 13px; color: #888; margin: 0;">Category Name</p>
+    </div>
+
+    <div class="stats-container">
+        <div class="stat-box">
+            <span class="stat-number" id="followerCount">0</span>
+            <span class="stat-label">Followers</span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-number" id="postCount">0</span>
+            <span class="stat-label">Total Posts</span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-number">4.9</span>
+            <span class="stat-label">Rating</span>
+        </div>
+    </div>
+
+    <div class="form-container">
+        <form id="profileForm">
+            <label>Shop Name</label>
+            <input type="text" id="editName" required>
+            
+            <label>Business Email</label>
+            <input type="email" id="editEmail" required>
+            
+            <label>Category</label>
+            <input type="text" id="editCategory">
+            
+            <label>Shop Contact</label>
+            <input type="text" id="editPhone">
+
+            <button type="submit" class="save-btn">UPDATE SHOP PROFILE</button>
+        </form>
+    </div>
+
+    <script>
+ const API_BASE ="http://localhost:5002"; // Render URL use karein
+const urlParams = new URLSearchParams(window.location.search);
+const shopId = urlParams.get('shopId') || localStorage.getItem('myShopId');
+
+async function fetchProfile() {
+    if (!shopId) {
+        console.error("Shop ID not found");
+        return;
+    }
+    try {
+        // Backend returns { success: true, user, posts }
+        const res = await fetch(`${API_BASE}/api/users/profile/${shopId}`);
+        if (!res.ok) throw new Error('Failed to fetch profile');
+        const data = await res.json();
+        const shop = (data && data.user) ? data.user : data;
+
+        // UI Update
+        document.getElementById('displayShopName').innerText = shop.username || shop.name || 'Shop';
+        document.getElementById('displayCategory').innerText = shop.category || 'Elite Seller';
+        
+        const profilePath = shop.profilePic ? (shop.profilePic.startsWith('http') ? shop.profilePic : `${API_BASE}${shop.profilePic}`) : 'default-avatar.png';
+        document.getElementById('sellerImg').src = profilePath;
+
+        // Form Fields Fill
+        document.getElementById('editName').value = shop.username || shop.name || '';
+        document.getElementById('editEmail').value = shop.email || '';
+        document.getElementById('editCategory').value = shop.category || '';
+        document.getElementById('editPhone').value = shop.phone || '';
+
+        // Stats Animation
+        animateValue("followerCount", 0, shop.followers?.length || 0, 1000);
+        
+        // Post count fetch logic (handle array or object)
+        const postRes = await fetch(`${API_BASE}/api/posts/user/${shopId}`);
+        let posts = await postRes.json();
+        if (!Array.isArray(posts)) posts = posts && posts.posts ? posts.posts : [];
+        animateValue("postCount", 0, posts.length || 0, 1000);
+        
+    } catch (err) { console.error("Error fetching profile:", err); }
+}
+
+// Upload profile pic
+async function uploadPic(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    if (!/^image\//.test(file.type)) { alert('Please select an image file.'); return; }
+    if (file.size > 10 * 1024 * 1024) { alert('Image too large (max 10MB).'); return; }
+
+    const fd = new FormData();
+    fd.append('picture', file);
+    fd.append('userId', shopId);
+
+    try {
+        const res = await fetch(`${API_BASE}/api/user/upload-profile-pic`, { method: 'POST', body: fd });
+        if (!res.ok) throw new Error('Upload failed');
+        const body = await res.json();
+        if (body && body.success && body.user) {
+            const profilePath = body.user.profilePic ? (body.user.profilePic.startsWith('http') ? body.user.profilePic : `${API_BASE}${body.user.profilePic}`) : 'default-avatar.png';
+            document.getElementById('sellerImg').src = profilePath;
+            alert('Profile picture updated!');
+        } else {
+            throw new Error(body.message || 'Upload failed');
+        }
+    } catch (err) { console.error('Upload error:', err); alert('Failed to upload profile picture'); }
+}
+
+// Update Profile Form
+document.getElementById('profileForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const updatedData = {
+        userId: shopId,
+        username: document.getElementById('editName').value,
+        email: document.getElementById('editEmail').value,
+        category: document.getElementById('editCategory').value,
+        phone: document.getElementById('editPhone').value
+    };
+
+    try {
+        const res = await fetch(`${API_BASE}/api/user/update-profile`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(updatedData)
+        });
+
+        if (res.ok) {
+            alert("Shop Profile Updated! 🚀");
+            location.reload(); 
+        }
+    } catch (err) { alert("Update failed!"); }
+};
+
+        // Small numeric counter animation
+        function animateValue(id, start, end, duration) {
+            const obj = document.getElementById(id);
+            if (!obj) return;
+            start = Number(start) || 0; end = Number(end) || 0; duration = Number(duration) || 1000;
+            if (start === end) { obj.innerText = end; return; }
+            const range = end - start; let startTime = null;
+            function step(timestamp) {
+                if (!startTime) startTime = timestamp;
+                const progress = Math.min((timestamp - startTime) / duration, 1);
+                const value = Math.floor(start + range * progress);
+                obj.innerText = value;
+                if (progress < 1) requestAnimationFrame(step);
+            }
+            requestAnimationFrame(step);
+        }
+
+        window.onload = fetchProfile;
+    </script>
+</body>
+</html>

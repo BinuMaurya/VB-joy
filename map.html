@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nearby Shops - Smart Core</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/fa-fallback.css">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    
+    <style>
+        :root {
+            --neon-red: #ff3d68;
+            --neon-blue: #00f2ff;
+            --dark-bg: #0a0a0f;
+            --glass: rgba(255, 255, 255, 0.1);
+        }
+
+        body, html {
+            margin: 0; padding: 0; height: 100%;
+            background: var(--dark-bg); color: white;
+            font-family: 'Poppins', sans-serif; overflow: hidden;
+        }
+
+        #map { height: 100vh; width: 100%; z-index: 1; filter: grayscale(0.5) invert(0.9) hue-rotate(180deg) brightness(0.8); }
+
+        .map-overlay-top {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            z-index: 1000; width: 90%; display: flex; gap: 10px;
+        }
+
+        .search-bar {
+            background: rgba(0,0,0,0.85); backdrop-filter: blur(15px);
+            border: 1px solid var(--glass); padding: 12px 20px;
+            border-radius: 50px; flex: 1; display: flex; align-items: center;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.5);
+        }
+
+        .search-bar input {
+            background: transparent; border: none; color: white;
+            margin-left: 10px; outline: none; width: 100%; font-size: 14px;
+        }
+
+        /* Premium Shop Card */
+        .shop-card-float {
+            position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
+            width: 88%; background: rgba(20, 20, 28, 0.95); backdrop-filter: blur(20px);
+            border-radius: 25px; padding: 18px; display: none; z-index: 1000;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.7);
+            border: 1px solid rgba(255, 61, 104, 0.3);
+            animation: slideUp 0.3s ease-out;
+        }
+
+        @keyframes slideUp { from { bottom: -100px; } to { bottom: 100px; } }
+
+        .shop-flex { display: flex; gap: 15px; align-items: center; }
+        .shop-img { width: 80px; height: 80px; border-radius: 18px; object-fit: cover; border: 2px solid var(--neon-red); }
+        .shop-info h4 { margin: 0; font-size: 18px; font-weight: 800; color: white; }
+        .shop-info p { margin: 4px 0; font-size: 12px; color: #bbb; }
+
+        .btn-group { display: flex; gap: 10px; margin-top: 15px; }
+        .btn {
+            padding: 10px 18px; border-radius: 12px; border: none;
+            font-size: 12px; font-weight: 800; cursor: pointer; flex: 1;
+            transition: 0.3s;
+        }
+        .btn-chat { background: var(--neon-red); color: white; box-shadow: 0 4px 15px rgba(255, 61, 104, 0.4); }
+        .btn-view { background: rgba(255,255,255,0.1); color: white; border: 1px solid var(--glass); }
+
+        .bottom-menu {
+            position: fixed; bottom: 0; width: 100%; background: rgba(0,0,0,0.9);
+            display: flex; justify-content: space-around; padding: 18px 0; z-index: 1001;
+            border-top: 1px solid #222; backdrop-filter: blur(10px);
+        }
+        .bottom-menu i { font-size: 1.4rem; color: #666; cursor: pointer; }
+        .active-icon { color: var(--neon-red) !important; text-shadow: 0 0 10px var(--neon-red); }
+
+        /* Pulsing User Location Marker */
+        .user-loc {
+            width: 15px; height: 15px; background: var(--neon-blue);
+            border: 3px solid white; border-radius: 50%;
+            box-shadow: 0 0 15px var(--neon-blue);
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(2.5); opacity: 0; } }
+    </style>
+</head>
+<body>
+
+    <div class="map-overlay-top">
+        <div class="search-bar">
+            <i class="fa-solid fa-magnifying-glass" style="color: var(--neon-red);"></i>
+            <input type="text" placeholder="Search local shops...">
+        </div>
+    </div>
+
+    <div id="map"></div>
+
+    <div class="shop-card-float" id="shopCard">
+        <div class="shop-flex">
+            <img src="" id="sImg" class="shop-img">
+            <div class="shop-info" style="flex:1;">
+                <h4 id="sName">Shop Name</h4>
+                <p id="sDist"><i class="fa-solid fa-person-walking"></i> calculating...</p>
+                <div class="btn-group">
+                    <button class="btn btn-chat" id="chatBtn">MESSAGE</button>
+                    <button class="btn btn-view" id="viewBtn">SHOP PROFILE</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <nav class="bottom-menu">
+        <i class="fa-solid fa-house" onclick="window.location.href='index.html'"></i>
+        <i class="fa-solid fa-clapperboard" onclick="window.location.href='reels.html'"></i>
+        <i class="fa-solid fa-location-dot active-icon"></i>
+        <i class="fa-solid fa-wallet" onclick="window.location.href='wallet.html'"></i>
+        <i class="fa-solid fa-user" onclick="window.location.href='profile.html'"></i>
+    </nav>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const API_BASE = "http://localhost:5002";
+        const map = L.map('map', { zoomControl: false }).setView([19.0760, 72.8777], 14);
+
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png').addTo(map);
+
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(position => {
+                const { latitude, longitude } = position.coords;
+                map.setView([latitude, longitude], 15);
+                
+                // User Marker with Pulse
+                const userIcon = L.divIcon({ className: 'user-loc' });
+                L.marker([latitude, longitude], { icon: userIcon }).addTo(map);
+
+                loadNearbyShops(latitude, longitude);
+            });
+        }
+
+       async function loadNearbyShops(lat, lng) {
+    const demoShops = [
+        { id: 'd1', name: 'Smart Core Flagship', lat: lat + 0.003, lng: lng + 0.003, img: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=200', category: 'Official Store' },
+        { id: 'd2', name: 'Rising Talent Studio', lat: lat - 0.004, lng: lng + 0.002, img: 'https://images.unsplash.com/photo-1510915228340-29c85a43dcfe?w=200', category: 'Performing Arts' }
+    ];
+
+    try {
+        const res = await fetch(`${API_BASE}/api/shops/nearby?lat=${lat}&lng=${lng}`);
+        let shops = await res.json();
+
+        if (!Array.isArray(shops) || shops.length === 0) {
+            shops = demoShops;
+        }
+
+        // Combine actual and demo for a full look
+        const finalShops = [...shops, ...demoShops].slice(0, 10);
+
+        finalShops.forEach(shop => {
+            // Sahi Marker Styling
+            const shopIcon = L.divIcon({
+                html: `<div style="background:var(--neon-red); color:white; width:35px; height:35px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:2px solid white; box-shadow:0 0 15px var(--neon-red);"><i class="fa-solid fa-store"></i></div>`,
+                className: 'custom-marker',
+                iconSize: [35, 35],
+                iconAnchor: [17, 35]
+            });
+
+            L.marker([shop.lat, shop.lng], { icon: shopIcon })
+                .addTo(map)
+                .on('click', () => showShopCard(shop, lat, lng));
+        });
+    } catch (e) {
+        // Demo markers for testing
+        addDemoMarker(lat + 0.005, lng + 0.005, "Premium Boutique", lat, lng);
+    }
+}
+
+        function showShopCard(shop, userLat, userLng) {
+            const card = document.getElementById('shopCard');
+            document.getElementById('sName').innerText = shop.name;
+            document.getElementById('sImg').src = shop.img || 'https://via.placeholder.com/80';
+            
+            // Calculate distance (Simple math)
+            const dist = getDistance(userLat, userLng, shop.lat, shop.lng).toFixed(1);
+            document.getElementById('sDist').innerHTML = `<i class="fa-solid fa-location-arrow"></i> ${dist} km away`;
+
+            document.getElementById('chatBtn').onclick = () => window.location.href = `private-chat.html?id=${shop.ownerId || shop.id}&name=${encodeURIComponent(shop.name || 'Seller')}`;
+            document.getElementById('viewBtn').onclick = () => window.location.href = `seller-profile.html?shopId=${shop.id}`;
+            
+            card.style.display = 'block';
+        }
+
+        function getDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371; // Radius of earth in km
+            const dLat = (lat2-lat1) * Math.PI / 180;
+            const dLon = (lon2-lon1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon/2) * Math.sin(dLon/2);
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        }
+
+        map.on('click', () => document.getElementById('shopCard').style.display = 'none');
+
+        function addDemoMarker(lat, lng, name, uLat, uLng) {
+            const demoShop = { id: '123', name, lat, lng, img: 'https://images.unsplash.com/photo-1544816155-12df9643f363?w=200' };
+            L.marker([lat, lng]).addTo(map).on('click', () => showShopCard(demoShop, uLat, uLng));
+        }
+    </script>
+</body>
+</html>

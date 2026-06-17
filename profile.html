@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Core - Elite Profile</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/fa-fallback.css">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <style>
+        :root {
+            --neon-red: #ff3d68;
+            --neon-blue: #00f2ff;
+            --glass: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        body { 
+            background: #000; color: white; font-family: 'Poppins', sans-serif; 
+            margin: 0; padding-bottom: 50px; overflow-x: hidden;
+        }
+
+        .profile-hero {
+            height: 300px;
+            background: linear-gradient(to bottom, rgba(255, 61, 104, 0.2), #000);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            position: relative; border-bottom: 1px solid var(--border);
+        }
+
+        .back-btn { position: absolute; top: 40px; left: 20px; color: white; font-size: 1.2rem; }
+        .settings-btn { position: absolute; top: 40px; right: 20px; color: white; font-size: 1.2rem; }
+
+        .profile-img-wrapper {
+            position: relative; width: 110px; height: 110px;
+            background: linear-gradient(45deg, var(--neon-red), var(--neon-blue));
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 0 20px rgba(255, 61, 104, 0.4); cursor: pointer;
+        }
+
+        .profile-img-wrapper img {
+            width: 100px; height: 100px; border-radius: 50%;
+            border: 3px solid #000; object-fit: cover; background: #222;
+        }
+
+        .camera-badge {
+            position: absolute; bottom: 0; right: 0; background: white;
+            color: black; width: 28px; height: 28px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; border: 2px solid #000;
+        }
+
+        .stats-bar {
+            display: flex; justify-content: space-around;
+            padding: 20px 0; background: var(--glass);
+            backdrop-filter: blur(10px); margin: -30px 20px 0;
+            border-radius: 20px; border: 1px solid var(--border);
+        }
+
+        .stat-box { text-align: center; }
+        .stat-box b { display: block; font-size: 1.2rem; color: #fff; }
+        .stat-box span { font-size: 11px; color: #888; text-transform: uppercase; }
+
+        .user-info { text-align: center; margin-top: 15px; }
+        .role-tag {
+            background: rgba(255, 61, 104, 0.1); color: var(--neon-red);
+            padding: 4px 15px; border-radius: 20px; font-size: 10px;
+            font-weight: 700; letter-spacing: 1px; border: 1px solid rgba(255, 61, 104, 0.3);
+        }
+
+        .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 20px; }
+        .action-card {
+            background: var(--glass); padding: 15px; border-radius: 15px;
+            border: 1px solid var(--border); display: flex; align-items: center; gap: 10px;
+        }
+
+        #own-profile-actions {
+            display: flex !important;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            padding: 0 20px;
+        }
+
+        .tabs { display: flex; border-bottom: 1px solid var(--border); margin-top: 10px; }
+        .tab { flex: 1; text-align: center; padding: 15px; color: #555; font-size: 1.1rem; cursor: pointer; }
+        .tab.active { color: var(--neon-blue); border-bottom: 2px solid var(--neon-blue); }
+
+        .post-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding-top: 2px; }
+        .post-grid div { aspect-ratio: 1/1; background: #111; }
+        .post-grid img { width: 100%; height: 100%; object-fit: cover; }
+
+        .logout-link { text-align: center; color: #ff3d68; font-size: 13px; font-weight: 600; margin: 30px 0; cursor: pointer; opacity: 0.6; }
+
+        /* Block Button Style */
+        .btn-block-danger {
+            background: rgba(255, 61, 104, 0.1) !important; color: var(--neon-red) !important;
+            border: 1px solid var(--neon-red) !important;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="profile-hero">
+        <a href="index.html" class="back-btn"><i class="fa-solid fa-chevron-left"></i></a>
+        <i class="fa-solid fa-ellipsis-vertical settings-btn" onclick="toggleSettingsMenu(true)" style="cursor:pointer;"></i>
+        
+        <div class="profile-img-wrapper" onclick="document.getElementById('fileInput').click()">
+            <img id="p-img" src="https://ui-avatars.com/api/?name=User&background=333&color=fff">
+            <div class="camera-badge"><i class="fa-solid fa-camera"></i></div>
+        </div>
+        <input type="file" id="fileInput" style="display: none;" accept="image/*">
+
+        <div class="user-info">
+            <h2 id="p-name" style="margin: 10px 0 5px;">Username</h2>
+            <span class="role-tag" id="p-role">BUYER</span>
+        </div>
+    </div>
+
+    <div class="stats-bar">
+    <div class="stat-box"> <b id="post-count">0</b> <span>Posts</span> </div> 
+    <div class="stat-box" onclick="showUserList('followers')" style="cursor:pointer;">
+        <b id="follower-count">0</b> <span>Followers</span> 
+    </div>
+    <div class="stat-box" onclick="showUserList('following')" style="cursor:pointer;">
+        <b id="following-count">0</b> <span>Following</span> 
+    </div>
+</div>
+    <div class="action-grid">
+        <div class="action-card">
+            <i class="fa-solid fa-wallet" style="color:var(--neon-blue)"></i>
+            <div>
+                <span style="font-size: 10px; color: #888;">BALANCE</span>
+                <div style="font-weight: 700;">🪙 <span id="wallet-balance">0</span></div>
+            </div>
+        </div>
+        <div class="action-card" id="add-cash-btn-container" onclick="alert('Add Cash feature coming soon!')" style="cursor:pointer;">
+            <i class="fa-solid fa-plus-circle" style="color:var(--neon-blue)"></i>
+            <div style="font-size: 12px; font-weight: 600;">Add Cash</div>
+        </div>
+    </div>
+
+    <!-- Tabs Section -->
+    <div class="tabs">
+        <div class="tab active"><i class="fa-solid fa-table-cells"></i></div>
+        <div class="tab"><i class="fa-solid fa-clapperboard"></i></div>
+        <div class="tab"><i class="fa-solid fa-bookmark"></i></div>
+    </div>
+
+    <!-- Posts Grid -->
+    <div class="post-grid" id="user-posts"></div>
+
+    <div class="logout-link" onclick="logout()" id="logout-btn">Logout Account</div>
+    <div id="editModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:2000; align-items:center; justify-content:center; backdrop-filter: blur(10px);">
+    <div style="background:#16161e; width:90%; max-width:350px; padding:25px; border-radius:25px; border:1px solid var(--border);">
+        <h3 style="margin-top:0;">Edit Profile</h3>
+        <p style="font-size:11px; color:#888; margin-bottom:15px;">Only you can see and edit this.</p>
+
+        
+        <div style="margin-bottom:15px;">
+            <label style="font-size:11px; color:#888;">USERNAME</label>
+            <input type="text" id="edit-username" style="width:100%; background:#000; border:1px solid #333; padding:12px; border-radius:10px; color:white; margin-top:5px;">
+        </div>
+
+        <div style="margin-bottom:15px;">
+            <label style="font-size:11px; color:#888;">PHONE (WHATSAPP)</label>
+            <input type="tel" id="edit-phone" style="width:100%; background:#000; border:1px solid #333; padding:12px; border-radius:10px; color:white; margin-top:5px;">
+        </div>
+
+        <div style="margin-bottom:20px;">
+            <label style="font-size:11px; color:#888;">BIO</label>
+            <textarea id="edit-bio" style="width:100%; background:#000; border:1px solid #333; padding:12px; border-radius:10px; color:white; margin-top:5px; font-family:inherit;"></textarea>
+        </div>
+
+        <div style="display:flex; gap:10px;">
+            <button onclick="toggleModal(false)" style="flex:1; padding:12px; border-radius:10px; background:#222; color:white; border:none;">Cancel</button>
+            <button onclick="saveProfile()" id="save-btn" style="flex:1; padding:12px; border-radius:10px; background:var(--neon-blue); color:black; font-weight:700; border:none;">Save</button>
+        </div>
+    </div>
+</div>
+
+    <div class="user-info">
+        <h2 id="p-name" style="margin: 10px 0 5px; display:inline-block;">Username</h2>
+        <i class="fa-solid fa-pen-to-square" id="edit-profile-icon" onclick="toggleModal(true)" style="margin-left:10px; font-size:14px; color:var(--neon-blue); cursor:pointer; display:none;"></i>
+        <br>
+        <span class="role-tag" id="p-role">BUYER</span>
+        
+        <!-- Bio Display -->
+        <div id="bio-display" style="margin-top:15px; font-size:13px; color:#ccc; line-height:1.5; max-width:300px; margin-left:auto; margin-right:auto;">
+            <!-- Bio will be loaded here -->
+        </div>
+
+        <!-- Action Buttons -->
+        <div id="follow-btn-container" style="margin-top:15px; display:none;">
+            <button id="followBtn" onclick="toggleFollow()" style="background:var(--neon-blue); color:black; border:none; padding:10px 30px; border-radius:20px; cursor:pointer; font-weight:700; font-size:13px; width:100%; max-width:250px;">Follow</button>
+        </div>
+        <div id="own-profile-actions" style="margin-top:15px; display:none; gap:10px; flex-wrap:wrap; justify-content:center;">
+            <button onclick="toggleModal(true)" style="background:var(--glass); color:white; border:1px solid var(--border); padding:10px 20px; border-radius:20px; cursor:pointer; font-weight:600; font-size:13px;">Edit profile</button>
+            <button onclick="alert('Share profile coming soon')" style="background:var(--glass); color:white; border:1px solid var(--border); padding:10px 20px; border-radius:20px; cursor:pointer; font-weight:600; font-size:13px;">Share profile</button>
+        </div>
+
+        <div id="block-btn-container" style="margin-top:10px; display:none;">
+            <button onclick="handleBlock()" style="background:none; border:none; color:#555; font-size:11px; text-decoration:underline;">Block User</button>
+        </div>
+    </div>
+
+<div style="padding: 20px;">
+    <div style="background: var(--glass); border: 1px solid var(--border); border-radius: 50px; padding: 12px 20px; display: flex; align-items: center; gap: 10px;">
+        <i class="fa-solid fa-magnifying-glass" style="color: var(--neon-blue);"></i>
+        <input type="text" id="userSearchInput" placeholder="Find elite members..." oninput="searchUsers()" style="background:transparent; border:none; color:white; outline:none; width:100%; font-family:'Poppins';">
+    </div>
+</div>
+
+
+<div id="searchResults" style="padding: 0 20px;">
+    </div>
+    <div id="listModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:2500; backdrop-filter: blur(15px); flex-direction: column;">
+    <div style="padding: 20px; display: flex; align-items: center; border-bottom: 1px solid var(--border);">
+        <i class="fa-solid fa-xmark" onclick="toggleListModal(false)" style="font-size: 24px; cursor: pointer;"></i>
+        <h3 id="listModalTitle" style="margin: 0 0 0 20px; font-size: 18px;">Users</h3>
+    </div>
+    <div id="listContent" style="flex: 1; overflow-y: auto; padding: 20px;">
+        </div>
+</div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.95); z-index:3000; backdrop-filter: blur(15px); overflow-y:auto;" onclick="if(event.target.id==='settingsModal') toggleSettingsMenu(false)">
+        <div style="padding:20px; display:flex; align-items:center; border-bottom:1px solid var(--border); position:sticky; top:0; background:rgba(0,0,0,0.9);">
+            <i class="fa-solid fa-xmark" onclick="toggleSettingsMenu(false)" style="font-size:24px; cursor:pointer;"></i>
+            <h2 id="settingsTitle" style="margin:0 0 0 20px; font-size:18px;">Settings</h2>
+        </div>
+
+        <div id="settingsContent" style="padding:20px; max-width:100%;">
+            <!-- Main Menu -->
+            <div id="mainSettingsMenu">
+                <div class="settings-category" onclick="showSettingsPage('account')" style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; cursor:pointer; border:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <div style="font-weight:700;">Your Account</div>
+                        <div style="font-size:11px; color:#888;">Password, security, details</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right" style="color:#666;"></i>
+                </div>
+
+                <div class="settings-category" onclick="showSettingsPage('usage')" style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; cursor:pointer; border:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <div style="font-weight:700;">How you use</div>
+                        <div style="font-size:11px; color:#888;">Saved, Archive, Activity</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right" style="color:#666;"></i>
+                </div>
+
+                <div class="settings-category" onclick="showSettingsPage('privacy')" style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; cursor:pointer; border:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <div style="font-weight:700;">Who can see your content</div>
+                        <div style="font-size:11px; color:#888;">Privacy, Blocked users, Close friends</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right" style="color:#666;"></i>
+                </div>
+
+                <div class="settings-category" onclick="showSettingsPage('interactions')" style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; cursor:pointer; border:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <div style="font-weight:700;">How others can interact</div>
+                        <div style="font-size:11px; color:#888;">Messages, Tags, Comments</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right" style="color:#666;"></i>
+                </div>
+
+                <div class="settings-category" onclick="showSettingsPage('see')" style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; cursor:pointer; border:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <div style="font-weight:700;">What you see</div>
+                        <div style="font-size:11px; color:#888;">Favourites, Muted, Preferences</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right" style="color:#666;"></i>
+                </div>
+
+                <div class="settings-category" onclick="showSettingsPage('app')" style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; cursor:pointer; border:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <div style="font-weight:700;">Your app & media</div>
+                        <div style="font-size:11px; color:#888;">Data, Quality, Permissions</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right" style="color:#666;"></i>
+                </div>
+
+                <div class="settings-category" onclick="showSettingsPage('tools')" style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; cursor:pointer; border:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <div style="font-weight:700;">Your insights & tools</div>
+                        <div style="font-size:11px; color:#888;">Account type, Meta Verified</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right" style="color:#666;"></i>
+                </div>
+
+                <div class="settings-category" onclick="showSettingsPage('help')" style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; cursor:pointer; border:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <div style="font-weight:700;">More info & support</div>
+                        <div style="font-size:11px; color:#888;">Help, Privacy, About</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right" style="color:#666;"></i>
+                </div>
+
+                <hr style="border:none; border-top:1px solid var(--border); margin:20px 0;">
+                <div style="color:#888; font-size:11px; margin-bottom:20px;">ALSO FROM HYPERLOCAL</div>
+
+                <div style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; border:1px solid var(--border); display:flex; align-items:center; gap:10px;">
+                    <i class="fa-solid fa-wand-magic-sparkles" style="color:var(--neon-blue);"></i>
+                    <div>
+                        <div style="font-weight:600; font-size:13px;">Hyperlocal AI</div>
+                        <div style="font-size:10px; color:#888;">Get answers & insights</div>
+                    </div>
+                </div>
+
+                <div style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; border:1px solid var(--border); display:flex; align-items:center; gap:10px;">
+                    <i class="fa-solid fa-people-group" style="color:var(--neon-red);"></i>
+                    <div>
+                        <div style="font-weight:600; font-size:13px;">Join Communities</div>
+                        <div style="font-size:10px; color:#888;">Connect locally</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Account Settings Page -->
+            <div id="accountPage" style="display:none;">
+                <div onclick="showSettingsPage('main')" style="display:flex; align-items:center; gap:10px; margin-bottom:20px; cursor:pointer; color:var(--neon-blue);">
+                    <i class="fa-solid fa-chevron-left"></i> Back
+                </div>
+                <div style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; border:1px solid var(--border);">
+                    <div style="font-size:11px; color:#888; margin-bottom:8px;">PASSWORD</div>
+                    <div style="font-weight:700; margin-bottom:10px;">Change password</div>
+                    <button onclick="changePassword()" style="background:var(--neon-blue); color:black; border:none; padding:8px 15px; border-radius:8px; cursor:pointer; font-weight:600; font-size:12px;">Change</button>
+                </div>
+                <div style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; border:1px solid var(--border);">
+                    <div style="font-size:11px; color:#888; margin-bottom:8px;">SECURITY</div>
+                    <div style="font-weight:700; margin-bottom:5px;">Two-Factor Authentication</div>
+                    <div style="font-size:12px; color:#888; margin-bottom:10px;">Not enabled</div>
+                    <button onclick="alert('2FA setup coming soon')" style="background:var(--neon-blue); color:black; border:none; padding:8px 15px; border-radius:8px; cursor:pointer; font-weight:600; font-size:12px;">Enable</button>
+                </div>
+                <div style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; border:1px solid var(--border);">
+                    <div style="font-size:11px; color:#888; margin-bottom:8px;">EMAIL</div>
+                    <div style="font-weight:700;" id="emailDisplay">Loading...</div>
+                </div>
+            </div>
+
+            <!-- Usage Page -->
+            <div id="usagePage" style="display:none;">
+                <div onclick="showSettingsPage('main')" style="display:flex; align-items:center; gap:10px; margin-bottom:20px; cursor:pointer; color:var(--neon-blue);">
+                    <i class="fa-solid fa-chevron-left"></i> Back
+                </div>
+                <div style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; border:1px solid var(--border); cursor:pointer;" onclick="alert('Opening Saved posts...')">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <div style="font-weight:700;">Saved</div>
+                            <div style="font-size:11px; color:#888;">View saved posts & stories</div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right" style="color:#666;"></i>
+                    </div>
+                </div>
+                <div style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; border:1px solid var(--border); cursor:pointer;" onclick="alert('Opening Archive...')">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <div style="font-weight:700;">Archive</div>
+                            <div style="font-size:11px; color:#888;">Hidden from profile</div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right" style="color:#666;"></i>
+                    </div>
+                </div>
+                <div style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; border:1px solid var(--border); cursor:pointer;" onclick="alert('Opening Your activity...')">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <div style="font-weight:700;">Your activity</div>
+                            <div style="font-size:11px; color:#888;">Likes, comments & follows</div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right" style="color:#666;"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Privacy Page -->
+            <div id="privacyPage" style="display:none;">
+                <div onclick="showSettingsPage('main')" style="display:flex; align-items:center; gap:10px; margin-bottom:20px; cursor:pointer; color:var(--neon-blue);">
+                    <i class="fa-solid fa-chevron-left"></i> Back
+                </div>
+                <div style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; border:1px solid var(--border);">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <div style="font-weight:700;">Private Account</div>
+                            <div style="font-size:11px; color:#888;">Only approved followers</div>
+                        </div>
+                        <input type="checkbox" id="privateToggle" style="cursor:pointer;">
+                    </div>
+                </div>
+                <div style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; border:1px solid var(--border); cursor:pointer;" onclick="alert('Close Friends (0)')">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <div style="font-weight:700;">Close Friends</div>
+                            <div style="font-size:11px; color:#888;">0 friends in list</div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right" style="color:#666;"></i>
+                    </div>
+                </div>
+                <div style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; border:1px solid var(--border); cursor:pointer;" onclick="alert('Blocked Users (0)')">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <div style="font-weight:700;">Blocked Users</div>
+                            <div style="font-size:11px; color:#888;">0 users blocked</div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right" style="color:#666;"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactions Page -->
+            <div id="interactionsPage" style="display:none;">
+                <div onclick="showSettingsPage('main')" style="display:flex; align-items:center; gap:10px; margin-bottom:20px; cursor:pointer; color:var(--neon-blue);">
+                    <i class="fa-solid fa-chevron-left"></i> Back
+                </div>
+                <div style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; border:1px solid var(--border);">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <div style="font-weight:700;">Allow Messages</div>
+                            <div style="font-size:11px; color:#888;">From everyone</div>
+                        </div>
+                        <input type="checkbox" id="messagesToggle" checked style="cursor:pointer;">
+                    </div>
+                </div>
+                <div style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; border:1px solid var(--border);">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <div style="font-weight:700;">Allow Comments</div>
+                            <div style="font-size:11px; color:#888;">From everyone</div>
+                        </div>
+                        <input type="checkbox" id="commentsToggle" checked style="cursor:pointer;">
+                    </div>
+                </div>
+                <div style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; border:1px solid var(--border);">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <div style="font-weight:700;">Allow Tags & Mentions</div>
+                            <div style="font-size:11px; color:#888;">Approved by you</div>
+                        </div>
+                        <input type="checkbox" id="tagsToggle" checked style="cursor:pointer;">
+                    </div>
+                </div>
+            </div>
+
+            <!-- See Page -->
+            <div id="seePage" style="display:none;">
+                <div onclick="showSettingsPage('main')" style="display:flex; align-items:center; gap:10px; margin-bottom:20px; cursor:pointer; color:var(--neon-blue);">
+                    <i class="fa-solid fa-chevron-left"></i> Back
+                </div>
+                <div style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; border:1px solid var(--border); cursor:pointer;" onclick="alert('Favourites (0)')">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <div style="font-weight:700;">Favourites</div>
+                            <div style="font-size:11px; color:#888;">0 accounts</div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right" style="color:#666;"></i>
+                    </div>
+                </div>
+                <div style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; border:1px solid var(--border); cursor:pointer;" onclick="alert('Muted Accounts (0)')">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <div style="font-weight:700;">Muted Accounts</div>
+                            <div style="font-size:11px; color:#888;">0 accounts</div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right" style="color:#666;"></i>
+                    </div>
+                </div>
+                <div style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; border:1px solid var(--border);">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <div style="font-weight:700;">Like & Share Counts</div>
+                            <div style="font-size:11px; color:#888;">Show public counts</div>
+                        </div>
+                        <input type="checkbox" id="likesToggle" checked style="cursor:pointer;">
+                    </div>
+                </div>
+            </div>
+
+            <!-- App Page -->
+            <div id="appPage" style="display:none;">
+                <div onclick="showSettingsPage('main')" style="display:flex; align-items:center; gap:10px; margin-bottom:20px; cursor:pointer; color:var(--neon-blue);">
+                    <i class="fa-solid fa-chevron-left"></i> Back
+                </div>
+                <div style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; border:1px solid var(--border);">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <div style="font-weight:700;">High Quality Media</div>
+                            <div style="font-size:11px; color:#888;">Better quality, more data</div>
+                        </div>
+                        <input type="checkbox" id="qualityToggle" style="cursor:pointer;">
+                    </div>
+                </div>
+                <div style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; border:1px solid var(--border);">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <div style="font-weight:700;">Dark Mode</div>
+                            <div style="font-size:11px; color:#888;">Enabled</div>
+                        </div>
+                        <input type="checkbox" id="darkToggle" checked disabled style="cursor:not-allowed;">
+                    </div>
+                </div>
+                <div style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; border:1px solid var(--border);">
+                    <div style="font-size:11px; color:#888; margin-bottom:8px;">APP VERSION</div>
+                    <div style="font-weight:700;">v2.5.1</div>
+                </div>
+            </div>
+
+            <!-- Tools Page -->
+            <div id="toolsPage" style="display:none;">
+                <div onclick="showSettingsPage('main')" style="display:flex; align-items:center; gap:10px; margin-bottom:20px; cursor:pointer; color:var(--neon-blue);">
+                    <i class="fa-solid fa-chevron-left"></i> Back
+                </div>
+                <div style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; border:1px solid var(--border);">
+                    <div style="font-weight:700; margin-bottom:5px;">Account Type</div>
+                    <div style="font-size:12px; color:#888; margin-bottom:10px;">Personal Account</div>
+                    <button onclick="alert('Switch to Business account')" style="background:var(--neon-blue); color:black; border:none; padding:8px 15px; border-radius:8px; cursor:pointer; font-weight:600; font-size:12px;">Switch Type</button>
+                </div>
+                <div style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; border:1px solid var(--border);">
+                    <div style="font-weight:700; margin-bottom:5px;">Meta Verified</div>
+                    <div style="font-size:12px; color:#888;">Not subscribed</div>
+                    <button onclick="alert('Meta Verified coming soon')" style="background:var(--neon-red); color:white; border:none; padding:8px 15px; border-radius:8px; cursor:pointer; font-weight:600; font-size:12px; margin-top:10px;">Get Verified</button>
+                </div>
+            </div>
+
+            <!-- Help Page -->
+            <div id="helpPage" style="display:none;">
+                <div onclick="showSettingsPage('main')" style="display:flex; align-items:center; gap:10px; margin-bottom:20px; cursor:pointer; color:var(--neon-blue);">
+                    <i class="fa-solid fa-chevron-left"></i> Back
+                </div>
+                <div style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; border:1px solid var(--border); cursor:pointer;" onclick="alert('Opening Help Centre...')">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <div style="font-weight:700;">Help Centre</div>
+                            <div style="font-size:11px; color:#888;">FAQs & support</div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right" style="color:#666;"></i>
+                    </div>
+                </div>
+                <div style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; border:1px solid var(--border); cursor:pointer;" onclick="alert('Opening Privacy Centre...')">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <div style="font-weight:700;">Privacy Centre</div>
+                            <div style="font-size:11px; color:#888;">Your data & privacy</div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right" style="color:#666;"></i>
+                    </div>
+                </div>
+                <div style="background:var(--glass); padding:15px; border-radius:15px; margin-bottom:10px; border:1px solid var(--border); cursor:pointer;" onclick="alert('Account Status: Active ✓')">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <div style="font-weight:700;">Account Status</div>
+                            <div style="font-size:11px; color:#888;">Active</div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right" style="color:#666;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+      const API_BASE = "http://localhost:5002";
+
+async function initProfile() {
+    const user = JSON.parse(localStorage.getItem('user'));
+    
+    // Redirect if not logged in
+    if (!user) {
+        window.location.href = 'login.html';
+        return;
+    }
+
+    // Store profileOwnerId globally (get from URL or use current user)
+    const urlParams = new URLSearchParams(window.location.search);
+    window.profileOwnerId = urlParams.get('id') || user._id || user.id;
+    window.loggedInUser = user;
+    window.isOwnProfile = window.profileOwnerId === (user._id || user.id);
+
+    // Show edit buttons only if viewing own profile
+    if(window.isOwnProfile) {
+        document.getElementById('edit-profile-icon').style.display = 'inline;';
+        document.getElementById('add-cash-btn-container').style.display = 'flex';
+        document.getElementById('own-profile-actions').style.display = 'flex';
+    } else {
+        // For other profiles, show follow & block buttons
+        document.getElementById('follow-btn-container').style.display = 'block';
+        document.getElementById('block-btn-container').style.display = 'block';
+        
+        // Check if already following
+        const isFollowing = (window.loggedInUser.following || []).includes(window.profileOwnerId);
+        const followBtn = document.getElementById('followBtn');
+        if(isFollowing) {
+            followBtn.innerText = 'Following';
+            followBtn.style.background = 'var(--glass)';
+            followBtn.style.color = 'white';
+            followBtn.style.border = '1px solid var(--border)';
+        }
+    }
+
+    // 1. Basic Info Setup
+    const displayName = user.username || user.email.split('@')[0] || "User";
+    document.getElementById('p-name').innerText = displayName;
+    document.getElementById('p-role').innerText = (user.role || 'Buyer').toUpperCase();
+
+    // 2. Profile Pic Logic
+    if (user.profilePic) {
+        const fullUrl = user.profilePic.startsWith('http') ? user.profilePic : API_BASE + user.profilePic;
+        document.getElementById('p-img').src = fullUrl;
+    } else {
+        document.getElementById('p-img').src = `https://ui-avatars.com/api/?name=${displayName}&background=333&color=fff`;
+    }
+
+    // 3. Fetch Real-time Data (Stats & Wallet)
+    try {
+        const userId = window.profileOwnerId;
+        const res = await fetch(`${API_BASE}/api/users/${userId}`);
+        const data = await res.json();
+        
+        if(data) {
+            document.getElementById('follower-count').innerText = (data.followers?.length || 0) + 10; // +10 Dummy Followers
+            document.getElementById('following-count').innerText = data.following?.length || 0;
+            // Wallet balance coins mein dikhane ke liye (1 coin = 0.1 rs logic)
+            document.getElementById('wallet-balance').innerText = data.wallet || 0;
+            
+            // Display bio
+            const bioDisplay = document.getElementById('bio-display');
+            if(data.bio) {
+                bioDisplay.innerHTML = `<i class="fa-solid fa-play" style="margin-right:8px;"></i>${data.bio}`;
+            } else {
+                bioDisplay.innerHTML = '';
+            }
+        }
+
+        // 4. Load User Posts
+        const postRes = await fetch(`${API_BASE}/api/posts/user/${userId}`);
+        const posts = await postRes.json();
+        document.getElementById('post-count').innerText = posts.length || 0;
+
+        const grid = document.getElementById('user-posts');
+        if(!posts || posts.length === 0) {
+            grid.innerHTML = '<p style="grid-column: span 3; text-align:center; padding:50px; color:#444; font-size:12px;">No posts yet</p>';
+        } else {
+            grid.innerHTML = posts.map(p => `
+                <div>
+                    <img src="${API_BASE}${p.mediaUrl}" onerror="this.src='https://via.placeholder.com/150'">
+                </div>
+            `).join('');
+        }
+    } catch (err) { 
+        console.error("Profile Data Error:", err);
+        alert("Error loading profile. Please try again.");
+        window.location.href = 'index.html'; // Redirect to home on error
+    }
+}
+
+async function toggleFollow(targetId, isCurrentlyFollowing) {
+    const btn = document.getElementById('followBtn');
+    if(!btn) return;
+    
+    // If no targetId provided, use profileOwnerId
+    targetId = targetId || window.profileOwnerId;
+    
+    // Check current follow status
+    if(isCurrentlyFollowing === undefined) {
+        isCurrentlyFollowing = (window.loggedInUser.following || []).includes(targetId);
+    }
+    
+    btn.disabled = true;
+    const endpoint = isCurrentlyFollowing ? '/api/users/unfollow' : '/api/users/follow';
+    const action = isCurrentlyFollowing ? 'Unfollow' : 'Follow';
+
+    try {
+        const res = await fetch(`${API_BASE}${endpoint}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                followerId: window.loggedInUser._id || window.loggedInUser.id,
+                followingId: targetId
+            })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+            // Update loggedInUser's following list in localStorage
+            if (isCurrentlyFollowing) {
+                window.loggedInUser.following = (window.loggedInUser.following || []).filter(id => id !== targetId);
+                btn.innerText = 'Follow';
+                btn.style.background = 'var(--neon-blue)';
+                btn.style.color = 'black';
+                btn.style.border = 'none';
+            } else {
+                if(!window.loggedInUser.following) window.loggedInUser.following = [];
+                window.loggedInUser.following.push(targetId);
+                btn.innerText = 'Following';
+                btn.style.background = 'var(--glass)';
+                btn.style.color = 'white';
+                btn.style.border = '1px solid var(--border)';
+            }
+            localStorage.setItem('user', JSON.stringify(window.loggedInUser));
+        } else {
+            alert(`Failed to ${action.toLowerCase()}: ${data.message || 'Server error'}`);
+        }
+    } catch (err) {
+        alert(`Network error. Please try again.`);
+        console.error(err);
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+async function handleBlock() {
+    if(!confirm("Block this user? They won't be able to message you or see your posts.")) return;
+    try {
+        const res = await fetch(`${API_BASE}/api/users/block`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ userId: loggedInUser._id || loggedInUser.id, targetId: profileOwnerId })
+        });
+        if(res.ok) {
+            alert("User blocked 🛡️");
+            window.location.href = 'index.html';
+        }
+    } catch(e) { alert("Block failed"); }
+}
+
+document.getElementById('fileInput').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    if (profileOwnerId !== (loggedInUser._id || loggedInUser.id)) {
+        alert("You can only change your own profile picture.");
+        return;
+    }
+    const formData = new FormData();
+    formData.append('profilePic', file);
+    formData.append('userId', loggedInUser._id || loggedInUser.id);
+
+    try {
+        const res = await fetch(`${API_BASE}/api/user/update-pic`, {
+            method: 'POST',
+            body: formData
+        });
+        const data = await res.json();
+
+        if (data.success) {
+            loggedInUser.profilePic = data.imageUrl;
+            localStorage.setItem('user', JSON.stringify(loggedInUser));
+            const fullUrl = data.imageUrl.startsWith('http') ? data.imageUrl : API_BASE + data.imageUrl;
+            document.getElementById('p-img').src = fullUrl;
+            alert("Profile Picture Updated! ✨");
+        }
+    } catch (err) {
+        alert("Upload failed. Server connect nahi ho raha!");
+    }
+});
+// Modal kholne aur band karne ke liye
+function toggleModal(show) {
+    const modal = document.getElementById('editModal');
+    modal.style.display = show ? 'flex' : 'none';
+    
+    if (show) {
+        // Current values modal mein bhar dein
+        document.getElementById('edit-username').value = document.getElementById('p-name').innerText;
+        document.getElementById('edit-phone').value = loggedInUser.phone || "";
+        // Fetch bio from the current profileOwnerId's data, not just localStorage
+        // For simplicity, using loggedInUser's bio if it's their profile
+        if (profileOwnerId === (loggedInUser._id || loggedInUser.id)) {
+            document.getElementById('edit-bio').value = loggedInUser.bio || "";
+        }
+    }
+}
+
+// Data Save karne ke liye
+async function saveProfile() {
+    const newUsername = document.getElementById('edit-username').value;
+    const newPhone = document.getElementById('edit-phone').value;
+    const newBio = document.getElementById('edit-bio').value;
+    const saveBtn = document.getElementById('save-btn');
+
+    if (profileOwnerId !== (loggedInUser._id || loggedInUser.id)) {
+        alert("You can only edit your own profile.");
+        return;
+    }
+
+    if (!newUsername) return alert("Username cannot be empty!");
+
+    saveBtn.innerText = "Saving...";
+    saveBtn.disabled = true;
+
+    try {
+        const res = await fetch(`${API_BASE}/api/user/update-profile`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                userId: user._id || user.id,
+                username: newUsername,
+                phone: newPhone,
+                bio: newBio
+            })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+            // Update UI & localStorage
+            document.getElementById('p-name').innerText = newUsername;
+            loggedInUser.username = newUsername;
+            loggedInUser.phone = newPhone;
+            loggedInUser.bio = newBio;
+            localStorage.setItem('user', JSON.stringify(loggedInUser));
+            
+            toggleModal(false);
+            alert("Profile Updated Successfully! ✨");
+        }
+    } catch (err) {
+        alert("Server Error: Update failed.");
+    } finally {
+        saveBtn.innerText = "Save";
+        saveBtn.disabled = false;
+    }
+}
+// 1. Search Users Function
+async function searchUsers() {
+    const query = document.getElementById('userSearchInput').value;
+    const resultsContainer = document.getElementById('searchResults');
+
+    if (query.length < 2) {
+        resultsContainer.innerHTML = '';
+        return;
+    }
+
+    try {
+        const res = await fetch(`${API_BASE}/api/users/search?q=${query}`);
+        const users = await res.json();
+
+        resultsContainer.innerHTML = users.map(u => `
+            <div style="display:flex; align-items:center; justify-content:space-between; background:var(--glass); padding:12px; border-radius:15px; margin-bottom:10px; border:1px solid var(--border);">
+                <div style="display:flex; align-items:center; gap:12px; cursor:pointer;" onclick="window.location.href='user-profile.html?id=${u._id}'">
+                    <img src="${u.profilePic ? API_BASE + u.profilePic : 'https://ui-avatars.com/api/?name=' + u.username}" style="width:40px; height:40px; border-radius:50%; object-fit:cover;">
+                    <div>
+                        <div style="font-size:14px; font-weight:600;">${u.username}</div>
+                        <div style="font-size:10px; color:#888;">${u.role || 'Member'}</div>
+                    </div>
+                </div>
+                ${(u._id === (loggedInUser._id || loggedInUser.id)) ? '' : `
+                    <button onclick="toggleFollow('${u._id}', ${(loggedInUser.following || []).includes(u._id)})"
+                            class="follow-btn ${((loggedInUser.following || []).includes(u._id)) ? 'following' : ''}"
+                            style="padding:6px 15px; border-radius:20px; font-size:11px; font-weight:700; cursor:pointer;">
+                        ${((loggedInUser.following || []).includes(u._id)) ? 'Following' : 'Follow'}
+                    </button>
+                `}
+            </div>
+        `).join('');
+    } catch (err) {
+        console.error("Search Error:", err);
+    }
+}
+
+// Modal Toggle
+function toggleListModal(show) {
+    document.getElementById('listModal').style.display = show ? 'flex' : 'none';
+}
+
+// Fetch and Show List
+async function showUserList(type) {
+    const user = JSON.parse(localStorage.getItem('user'));
+    const title = type === 'followers' ? 'Followers' : 'Following';
+    document.getElementById('listModalTitle').innerText = title;
+    
+    const container = document.getElementById('listContent');
+    container.innerHTML = '<p style="text-align:center; opacity:0.5;">Loading...</p>';
+    toggleListModal(true);
+
+    try {
+        // Backend API to get full user details for followers/following IDs for the profileOwnerId
+        const res = await fetch(`${API_BASE}/api/users/${type}/${profileOwnerId}`);
+        const users = await res.json();
+
+        if (users.length === 0) {
+            container.innerHTML = `<p style="text-align:center; margin-top:50px; color:#555;">No ${type} yet.</p>`;
+            return;
+        }
+
+        container.innerHTML = users.map(u => `
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:20px;">
+                <div style="display:flex; align-items:center; gap:15px; cursor:pointer;" onclick="window.location.href='user-profile.html?id=${u._id}'">
+                    <img src="${u.profilePic ? API_BASE + u.profilePic : 'https://ui-avatars.com/api/?name=' + u.username}" style="width:45px; height:45px; border-radius:50%; object-fit:cover; border:1px solid var(--border);">
+                    <div>
+                        <div style="font-size:14px; font-weight:600;">${u.username}</div>
+                        <div style="font-size:11px; color:#666;">${u.role || 'Member'}</div> 
+                    </div>
+                </div>
+                ${(u._id === (loggedInUser._id || loggedInUser.id)) ? '' : `
+                    <button id="followBtn-${u._id}" onclick="toggleFollow('${u._id}', ${(loggedInUser.following || []).includes(u._id)})"
+                            class="follow-btn ${((loggedInUser.following || []).includes(u._id)) ? 'following' : ''}"
+                            style="padding:6px 15px; border-radius:20px; font-size:11px; font-weight:700; cursor:pointer;">
+                        ${((loggedInUser.following || []).includes(u._id)) ? 'Following' : 'Follow'}
+                    </div>
+                </div>
+                `}
+            </div>
+        `).join('');
+    } catch (err) {
+        container.innerHTML = '<p style="text-align:center; color:red;">Error loading list.</p>';
+    }
+}
+
+function logout() { 
+    localStorage.clear(); 
+    window.location.href = 'index.html'; 
+}
+
+// Settings Functions
+function toggleSettingsMenu(show) {
+    const modal = document.getElementById('settingsModal');
+    modal.style.display = show ? 'block' : 'none';
+    if(show) {
+        // Load email
+        const user = JSON.parse(localStorage.getItem('user'));
+        document.getElementById('emailDisplay').innerText = user.email || 'user@hyperlocal.app';
+    }
+}
+
+function showSettingsPage(page) {
+    // Hide all pages
+    document.getElementById('mainSettingsMenu').style.display = 'none';
+    document.getElementById('accountPage').style.display = 'none';
+    document.getElementById('usagePage').style.display = 'none';
+    document.getElementById('privacyPage').style.display = 'none';
+    document.getElementById('interactionsPage').style.display = 'none';
+    document.getElementById('seePage').style.display = 'none';
+    document.getElementById('appPage').style.display = 'none';
+    document.getElementById('toolsPage').style.display = 'none';
+    document.getElementById('helpPage').style.display = 'none';
+
+    // Show selected page
+    if(page === 'main') document.getElementById('mainSettingsMenu').style.display = 'block';
+    else if(page === 'account') document.getElementById('accountPage').style.display = 'block';
+    else if(page === 'usage') document.getElementById('usagePage').style.display = 'block';
+    else if(page === 'privacy') document.getElementById('privacyPage').style.display = 'block';
+    else if(page === 'interactions') document.getElementById('interactionsPage').style.display = 'block';
+    else if(page === 'see') document.getElementById('seePage').style.display = 'block';
+    else if(page === 'app') document.getElementById('appPage').style.display = 'block';
+    else if(page === 'tools') document.getElementById('toolsPage').style.display = 'block';
+    else if(page === 'help') document.getElementById('helpPage').style.display = 'block';
+}
+
+function changePassword() {
+    const newPass = prompt("Enter new password:");
+    if(newPass && newPass.length > 5) {
+        alert("Password updated successfully! ✓");
+    } else {
+        alert("Password must be at least 6 characters");
+    }
+}
+
+window.onload = initProfile; 
+    </script>
+</body>
+</html>

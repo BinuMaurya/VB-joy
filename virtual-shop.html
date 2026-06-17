@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>My Virtual Shop - Smart Core</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/fa-fallback.css">
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <style>
+           :root { --neon-blue: #00f2ff; --neon-red: #ff3d68; --wood: #3e2723; --border: rgba(255, 255, 255, 0.1); }
+        body { margin: 0; background: #000; color: white; font-family: 'Poppins', sans-serif; overflow: hidden; }
+        
+        /* Header fix for overlap */
+        .shop-nav { position: fixed; top: 0; width: 100%; height: calc(60px + env(safe-area-inset-top)); background: rgba(0,0,0,0.95); backdrop-filter: blur(15px); display: flex; align-items: center; justify-content: space-between; padding: 0 20px; z-index: 1005; border-bottom: 1px solid #333; box-sizing: border-box; padding-top: env(safe-area-inset-top); }
+
+        /* Real Life Room Representation with 3D Perspective */
+        .room-container { 
+            margin-top: calc(70px + env(safe-area-inset-top)); 
+            height: 70vh; width: 90%; margin-left: auto; margin-right: auto;
+            background: #eef2f3;
+            border: 8px solid var(--wood); border-radius: 10px; position: relative;
+            box-shadow: inset 0 0 100px rgba(0,0,0,0.1);
+            perspective: 1200px;
+            overflow: hidden;
+        }
+
+        /* 3D Walls */
+        .wall-side { position: absolute; top: 0; height: 100%; width: 15%; background: rgba(0,0,0,0.05); z-index: 2; border-bottom: 2px solid var(--wood); }
+        .wall-left { left: 0; transform: rotateY(40deg); transform-origin: left; border-right: 1px solid rgba(255,255,255,0.05); }
+        .wall-right { right: 0; transform: rotateY(-40deg); transform-origin: right; border-left: 1px solid rgba(255,255,255,0.05); }
+
+        /* Cupboards (Cobat) Grid with Glass Look */
+        .medical-cabinets { position: absolute; top: 0; left: 15%; width: 70%; height: 60%; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); border: 2px solid #ccc; background: #fff; z-index: 1; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
+        .cabinet-cell { border: 1px solid #eee; position: relative; }
+        .cabinet-cell::after { content: ''; position: absolute; bottom: 0; width: 100%; height: 4px; background: #ddd; }
+        .cabinet-glass-reflection { position: absolute; top: 0; left: 15%; width: 70%; height: 60%; background: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, transparent 50%, rgba(255,255,255,0.1) 100%); pointer-events: none; z-index: 12; border: 1px solid rgba(255,255,255,0.2); }
+
+        /* Front Billing Counter */
+        .billing-counter { 
+            position: absolute; bottom: 15%; left: 20%; width: 60%; height: 55px; 
+            background: linear-gradient(to bottom, #ffffff, #f1f1f1); border: 2px solid #ddd; 
+            border-radius: 5px 5px 0 0; z-index: 15; box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+            display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; color: #999; letter-spacing: 2px;
+        }
+
+        /* Seller Person (Pharmacist) */
+        .seller-avatar-v { position: absolute; bottom: 23%; left: 45%; font-size: 75px; z-index: 14; filter: drop-shadow(0 10px 15px rgba(0,0,0,0.4)); cursor: pointer; transition: 0.3s; }
+        .seller-avatar-v:hover { transform: scale(1.05); }
+
+        /* Perspective Floor */
+        .room-floor { position: absolute; bottom: 0; width: 100%; height: 40%; background: #fff; transform: rotateX(45deg); transform-origin: bottom; border-top: 2px solid #ccc; transition: 0.5s; background-size: repeat; z-index: 1; box-shadow: inset 0 50px 100px rgba(0,0,0,0.1); }
+        .floor-wood { background-image: url('https://www.transparenttextures.com/patterns/pinstriped-suit.png'); background-color: #3e2723; }
+        .floor-marble { background-image: url('https://www.transparenttextures.com/patterns/white-diamond.png'); background-color: #ffffff; }
+
+        /* Ceiling Light Effect */
+        .ceiling-light {
+            position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+            width: 200px; height: 40px; background: rgba(255,255,255,0.1);
+            filter: blur(20px); border-radius: 50%; z-index: 5;
+        }
+        .light-beam {
+            position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+            width: 100%; height: 100%; background: radial-gradient(circle, rgba(255,242,255,0.1) 0%, transparent 70%);
+            pointer-events: none; z-index: 4;
+        }
+
+        .product-item, .decor-item { position: absolute; width: 50px; text-align: center; cursor: pointer; transition: transform 0.2s; z-index: 10; touch-action: none; }
+        .product-item.glow { filter: drop-shadow(0 0 10px var(--neon-blue)); }
+        .product-item.dragging { opacity: 0.5; cursor: grabbing; z-index: 100; }
+        .product-item img { width: 100%; height: auto; object-fit: contain; border-radius: 2px; border: 1px solid #ddd; box-shadow: 0 4px 8px rgba(0,0,0,0.1); background: #fff; transition: 0.3s; }
+        .product-item:hover img { transform: translateY(-3px) scale(1.05); box-shadow: 0 8px 15px rgba(0,0,0,0.2); }
+        
+        /* Grounded Shadow for Items */
+        .product-item::after {
+            content: ''; position: absolute; bottom: -5px; left: 15%; width: 70%; height: 10px;
+            background: rgba(0,0,0,0.5); border-radius: 50%; filter: blur(5px);
+            z-index: -1; transform: rotateX(60deg);
+        }
+
+        .product-item span { font-size: 8px; display: block; margin-top: 2px; background: rgba(255,255,255,0.8); color: #333; border-radius: 2px; border: 1px solid #eee; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        .control-panel { position: fixed; bottom: 0; width: 100%; background: #111; padding: 15px 20px; border-top: 2px solid var(--neon-blue); border-radius: 25px 25px 0 0; box-sizing: border-box; z-index: 1002; transition: 0.3s; }
+        .btn-lock { background: var(--neon-red); color: white; border: none; padding: 12px 25px; border-radius: 30px; font-weight: bold; cursor: pointer; }
+        .status-tag { padding: 5px 15px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+        .open { background: #00ff7f; color: #000; }
+        .closed { background: #555; color: #fff; }
+        
+        .edit-gear { font-size: 20px; color: var(--neon-blue); cursor: pointer; transition: 0.3s; }
+        .edit-gear:hover { transform: rotate(90deg); }
+
+        /* Theme Selector */
+        .theme-btn { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; cursor: pointer; margin-right: 5px; }
+        .sajawat-panel { display: none; background: #1a1a1a; padding: 15px; border-radius: 15px; margin-top: 10px; border: 1px solid #333; overflow-x: auto; white-space: nowrap; }
+        .decor-tool { font-size: 24px; background: #333; padding: 10px; border-radius: 12px; cursor: grab; display: inline-block; margin-right: 15px; }
+        .decor-tool:active { cursor: grabbing; }
+
+        /* Chat FAB */
+        .chat-fab { position: fixed; bottom: 100px; right: 20px; width: 55px; height: 55px; background: var(--neon-blue); color: #000; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: 0 5px 15px rgba(0, 242, 255, 0.4); cursor: pointer; z-index: 1000; border: none; transition: 0.3s; }
+        .chat-fab:active { transform: scale(0.9); }
+
+        /* Night Mode Overlays & Lighting */
+        .night-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 8, 30, 0.55); pointer-events: none; z-index: 8; opacity: 0; transition: 0.8s ease; border-radius: 10px; }
+        body.night-mode .night-overlay { opacity: 1; }
+        body.night-mode .product-item img { box-shadow: 0 0 20px var(--neon-blue); border-color: var(--neon-blue); filter: brightness(1.2); }
+        body.night-mode .room-container { box-shadow: inset 0 0 100px rgba(0,0,0,1); }
+        
+        .day-night-toggle { font-size: 18px; cursor: pointer; color: #ffb800; transition: 0.5s; }
+        body.night-mode .day-night-toggle { color: #fff; transform: rotate(360deg); }
+
+        /* Search & List Modal Styles */
+        .shop-list-item {
+            display: flex; align-items: center; gap: 15px; padding: 12px;
+            background: rgba(255,255,255,0.03); border-radius: 15px; margin-bottom: 10px;
+            border: 1px solid rgba(255,255,255,0.05); cursor: pointer; transition: 0.3s;
+        }
+        .shop-list-item:hover { background: rgba(0, 242, 255, 0.05); border-color: var(--neon-blue); }
+    </style>
+</head>
+<body>
+    <div class="shop-nav">
+        <span onclick="location.href='index.html'"><i class="fa-solid fa-chevron-left"></i> Exit Shop</span>
+        <h3 id="shopTitle">My Shop</h3>
+        <div style="display:flex; align-items:center; gap:15px;">
+            <i class="fa-solid fa-sun day-night-toggle" id="lightToggle" onclick="toggleDayNight()"></i>
+            <span id="shopStatus" class="status-tag closed">CLOSED</span>
+            <div id="sajawatBtn" style="display:none; cursor:pointer; color:var(--neon-blue); font-size:11px; font-weight:bold; background:rgba(0,242,255,0.1); padding:5px 12px; border-radius:15px; border:1px solid var(--neon-blue);" onclick="toggleSajawat()"><i class="fa-solid fa-wand-magic-sparkles"></i> SAJAWAT / EDIT</div>
+        </div>
+    </div>
+
+    <div class="room-container" id="room" ondragover="e => e.preventDefault()" ondrop="handleDrop(event)">
+        <div class="night-overlay"></div>
+        <div class="ceiling-light"></div>
+        <div class="light-beam"></div>
+        <div class="wall-side wall-left"></div>
+        <div class="wall-side wall-right"></div>
+        <div class="cabinet-glass-reflection"></div>
+        <div class="medical-cabinets">
+            <div class="cabinet-cell" onclick="handleCabinetClick()"></div><div class="cabinet-cell" onclick="handleCabinetClick()"></div><div class="cabinet-cell" onclick="handleCabinetClick()"></div><div class="cabinet-cell" onclick="handleCabinetClick()"></div>
+            <div class="cabinet-cell" onclick="handleCabinetClick()"></div><div class="cabinet-cell" onclick="handleCabinetClick()"></div><div class="cabinet-cell" onclick="handleCabinetClick()"></div><div class="cabinet-cell" onclick="handleCabinetClick()"></div>
+            <div class="cabinet-cell" onclick="handleCabinetClick()"></div><div class="cabinet-cell" onclick="handleCabinetClick()"></div><div class="cabinet-cell" onclick="handleCabinetClick()"></div><div class="cabinet-cell" onclick="handleCabinetClick()"></div>
+            <div class="cabinet-cell" onclick="handleCabinetClick()"></div><div class="cabinet-cell" onclick="handleCabinetClick()"></div><div class="cabinet-cell" onclick="handleCabinetClick()"></div><div class="cabinet-cell" onclick="handleCabinetClick()"></div>
+        </div>
+        <div class="seller-avatar-v" onclick="openOwnerChat()" title="Talk to Seller">👨‍⚕️</div>
+        <div class="billing-counter">BILLING COUNTER</div>
+        <div class="room-floor"></div>
+    </div>
+
+    <div class="control-panel" id="ownerPanel" style="display:none;">
+        <div id="mainOwnerControls" style="display:flex; gap:10px; align-items:center; justify-content:space-between;">
+            <div>
+                <p style="margin:0 0 5px 0; font-size:11px; color:#888;">Store Styling</p>
+                <div style="display:flex; gap:10px;">
+                    <button onclick="toggleSajawat()" style="background:var(--neon-blue); border:none; padding:8px 15px; border-radius:15px; font-size:11px; font-weight:700;">SAJAWAT</button>
+                    <button onclick="location.href='upload.html'" style="background:#222; border:1px solid #444; color:white; padding:5px 12px; border-radius:15px; font-size:11px;"><i class="fa-solid fa-plus"></i> Item</button>
+                </div>
+            </div>
+            <div style="text-align:right;">
+                <input type="password" id="shopKey" placeholder="Key" style="background:#222; border:1px solid #444; color:white; padding:8px; border-radius:10px; width:80px; font-size:12px;">
+                <button class="btn-lock" id="toggleBtn" onclick="handleShopToggle()" style="padding:8px 15px; font-size:12px; margin-top:5px;">OPEN</button>
+            </div>
+        </div>
+
+        <!-- Decoration Studio -->
+        <div id="sajawatPanel" class="sajawat-panel">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <b style="font-size:12px;">DESIGN STUDIO</b>
+                <span onclick="toggleSajawat()" style="color:var(--neon-red); cursor:pointer;">✕</span>
+            </div>
+            <div class="decor-items-row">
+                <div class="decor-tool" draggable="true" ondragstart="draggedIdx='decor'; currentDecorType='plant'">🪴</div>
+                <div class="decor-tool" draggable="true" ondragstart="draggedIdx='decor'; currentDecorType='lamp'">💡</div>
+                <div class="decor-tool" draggable="true" ondragstart="draggedIdx='decor'; currentDecorType='shelf'">🪜</div>
+                <div class="decor-tool" draggable="true" ondragstart="draggedIdx='decor'; currentDecorType='sofa'">🛋️</div>
+                <div style="display:inline-flex; border-left:1px solid #333; padding-left:15px; gap:8px;">
+                    <div class="theme-btn" style="background:#3e2723; border-radius:5px;" onclick="updateTheme(null, '#3e2723', 'wood')"></div>
+                    <div class="theme-btn" style="background:#cfd8dc; border-radius:5px;" onclick="updateTheme(null, '#cfd8dc', 'marble')"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="control-panel" id="buyerPanel" style="display:none;">
+        <p style="margin:0; font-size:14px; text-align:center;"><i class="fa-solid fa-bag-shopping"></i> Welcome to our store!</p>
+    </div>
+
+    <!-- Floating Chat Button for Buyers -->
+    <button id="chatFab" class="chat-fab" style="display:none;" onclick="openOwnerChat()">
+        <i class="fa-solid fa-message"></i>
+    </button>
+
+    <!-- Notification for Seller -->
+    <div id="shopNotification" style="position:fixed; top:80px; right:20px; background:var(--neon-blue); color:#000; padding:10px 20px; border-radius:10px; font-weight:bold; display:none; z-index:200; animation:slideInRight 0.5s;"></div>
+
+    <!-- Product List Modal for Buyers -->
+    <div id="productListModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:2000; flex-direction:column; backdrop-filter: blur(15px);">
+        <div style="padding: 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border);">
+            <h3 style="margin: 0; color: var(--neon-blue);">Available Items</h3>
+            <i class="fa-solid fa-xmark" onclick="toggleProductList(false)" style="font-size: 24px; cursor: pointer;"></i>
+        </div>
+        <div style="padding: 15px;">
+            <div style="background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 50px; padding: 10px 20px; display: flex; align-items: center; gap: 10px;">
+                <i class="fa-solid fa-magnifying-glass" style="color: #666;"></i>
+                <input type="text" id="shopProductSearch" placeholder="Search items in this shop..." oninput="filterShopProducts()" style="background:transparent; border:none; color:white; outline:none; width:100%; font-family:'Poppins';">
+            </div>
+        </div>
+        <div id="shopProductsList" style="flex: 1; overflow-y: auto; padding: 0 20px 20px;">
+            <!-- Products will be rendered here -->
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = "http://localhost:5002";
+        const socket = io(API_BASE);
+        const shopId = new URLSearchParams(window.location.search).get('id');
+        const user = JSON.parse(localStorage.getItem('user'));
+        let isOpen = false;
+        let isOwner = false;
+        let layoutConfig = [];
+        let decorItems = [];
+        let draggedIdx = null;
+        let currentDecorType = null;
+        let ownerId = "";
+        let allShopProducts = [];
+
+        async function loadShopRoom() {
+            const res = await fetch(`${API_BASE}/api/shops/details/${shopId}`);
+            const data = await res.json();
+            
+            document.getElementById('shopTitle').innerText = data.shop.name;
+            isOpen = data.shop.isOpen;
+            layoutConfig = data.shop.layoutConfig || [];
+            decorItems = data.shop.decorItems || [];
+            ownerId = data.shop.ownerId;
+            isOwner = (user && (user._id || user.id) === data.shop.ownerId);
+            allShopProducts = data.products || [];
+            
+            if (data.shop.themeConfig) {
+                updateTheme(data.shop.themeConfig.wall, data.shop.themeConfig.floor, data.shop.themeConfig.floorType);
+            } else {
+                updateTheme('#eef2f3', '#ffffff', 'marble');
+            }
+
+            document.getElementById(isOwner ? 'ownerPanel' : 'buyerPanel').style.display = 'block';
+            if(isOwner) document.getElementById('sajawatBtn').style.display = 'block';
+            document.getElementById('chatFab').style.display = isOwner ? 'none' : 'flex';
+            updateUI();
+
+            const room = document.getElementById('room');
+            const roomRect = room.getBoundingClientRect();
+
+            data.products.forEach((p, index) => {
+                const div = document.createElement('div');
+                div.className = 'product-item';
+                
+                // दवाओं को अलमारियों (Cabinets) में सजाने का लॉजिक
+                const col = index % 4;
+                const row = Math.floor(index / 4);
+                const shelfW = roomRect.width * 0.7;
+                const shelfH = roomRect.height * 0.6;
+                const defX = (roomRect.width * 0.15) + (col * (shelfW / 4)) + (shelfW / 8) - 25;
+                const defY = (row * (shelfH / 4)) + (shelfH / 8) - 10;
+
+                div.style.left = (layoutConfig[index]?.x || defX) + 'px';
+                div.style.top = (layoutConfig[index]?.y || defY) + 'px';
+                
+                if(isOwner) {
+                    div.draggable = true;
+                    div.ondragstart = () => { draggedIdx = index; div.classList.add('dragging'); };
+                    div.ondragend = () => div.classList.remove('dragging');
+                } else {
+                    div.onclick = () => location.href = `product-details.html?id=${p._id}`;
+                }
+                
+                div.innerHTML = `<img src="${API_BASE}${p.mediaUrl}"><span>${p.productName}</span>`;
+                room.appendChild(div);
+            });
+
+            // Load Decor Items
+            decorItems.forEach((d, idx) => createDecorElement(d.type, d.x, d.y, idx));
+
+            setupSocket();
+        }
+
+        function handleCabinetClick() {
+            if (!isOwner) toggleProductList(true);
+        }
+
+        function toggleProductList(show) {
+            const modal = document.getElementById('productListModal');
+            modal.style.display = show ? 'flex' : 'none';
+            if (show) {
+                renderProductList(allShopProducts);
+                document.getElementById('shopProductSearch').value = '';
+            }
+        }
+
+        function renderProductList(products) {
+            const container = document.getElementById('shopProductsList');
+            if (!products || products.length === 0) {
+                container.innerHTML = `<p style="text-align:center; margin-top:50px; color:#555;">No items found.</p>`;
+                return;
+            }
+
+            container.innerHTML = products.map(p => `
+                <div class="shop-list-item" onclick="location.href='product-details.html?id=${p._id}'">
+                    <img src="${API_BASE}${p.mediaUrl}" style="width:50px; height:50px; border-radius:10px; object-fit:cover;">
+                    <div style="flex:1;">
+                        <div style="font-weight:600; font-size:14px;">${p.productName}</div>
+                        <div style="font-size:12px; color:var(--neon-blue);">₹${p.price}</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right" style="color:#444; font-size:12px;"></i>
+                </div>
+            `).join('');
+        }
+
+        function filterShopProducts() {
+            const query = document.getElementById('shopProductSearch').value.toLowerCase();
+            const filtered = allShopProducts.filter(p => 
+                p.productName.toLowerCase().includes(query) || 
+                (p.caption && p.caption.toLowerCase().includes(query))
+            );
+            renderProductList(filtered);
+        }
+
+        function toggleSajawat() {
+            const panel = document.getElementById('sajawatPanel');
+            const main = document.getElementById('mainOwnerControls');
+            panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+            main.style.display = panel.style.display === 'none' ? 'flex' : 'none';
+        }
+
+        function toggleDayNight() {
+            document.body.classList.toggle('night-mode');
+            const icon = document.getElementById('lightToggle');
+            if(document.body.classList.contains('night-mode')) {
+                icon.classList.replace('fa-sun', 'fa-moon');
+            } else {
+                icon.classList.replace('fa-moon', 'fa-sun');
+            }
+        }
+
+        function setupSocket() {
+            if (isOwner) {
+                socket.emit('join_room', ownerId);
+                socket.on('buyer_entered_shop', (data) => {
+                    const msg = `${data.visitorName} entered your shop! 🛍️`;
+                    const notif = document.getElementById('shopNotification');
+                    notif.innerText = msg;
+                    notif.style.display = 'block';
+                    setTimeout(() => notif.style.display = 'none', 4000);
+                });
+            } else if (user) {
+                socket.emit('enter_shop', { shopId, ownerId, visitorName: user.username });
+            }
+        }
+
+        function updateUI() {
+            const status = document.getElementById('shopStatus');
+            const btn = document.getElementById('toggleBtn');
+            if(isOpen) {
+                status.innerText = "LIVE & OPEN";
+                status.className = "status-tag open";
+                btn.innerText = "CLOSE";
+                btn.style.background = "#555";
+            } else {
+                status.innerText = "CLOSED";
+                status.className = "status-tag closed";
+                btn.innerText = "OPEN";
+                btn.style.background = "var(--neon-red)";
+            }
+        }
+
+        async function updateTheme(wall, floor, type) {
+            const floorEl = document.querySelector('.room-floor');
+            if(wall) document.getElementById('room').style.background = wall;
+            if(floor) floorEl.style.backgroundColor = floor;
+            if(type) floorEl.className = `room-floor floor-${type}`;
+            
+            if(isOwner) {
+                fetch(`${API_BASE}/api/shops/save-theme`, {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ shopId, theme: { wall: wall || '#1a1a1a', floor, floorType: type } })
+                });
+            }
+        }
+
+        function createDecorElement(type, x, y, index) {
+            const div = document.createElement('div');
+            div.className = 'decor-item';
+            div.style.left = x + 'px'; div.style.top = y + 'px';
+            
+            const icons = { plant: '🪴', lamp: '💡', shelf: '🪜', sofa: '🛋️' };
+            div.innerHTML = `<span style="font-size:35px;">${icons[type]}</span>`;
+            
+            if(isOwner) {
+                div.draggable = true;
+                div.ondragstart = () => { draggedIdx = 'move-decor'; currentDecorIdx = index; };
+                div.oncontextmenu = (e) => { 
+                    e.preventDefault(); 
+                    if(confirm("Hata dein?")) { 
+                        decorItems.splice(index, 1); 
+                        div.remove(); 
+                        saveDecor(); 
+                    } 
+                };
+            }
+            document.getElementById('room').appendChild(div);
+        }
+
+        function openOwnerChat() {
+            location.href = `private-chat.html?id=${ownerId}&name=${encodeURIComponent(document.getElementById('shopTitle').innerText)}`;
+        }
+
+        function handleDragOver(e) { e.preventDefault(); }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            const roomRect = document.getElementById('room').getBoundingClientRect();
+            const x = e.clientX - roomRect.left - 40; // Center offset
+            const y = e.clientY - roomRect.top - 30;
+
+            if (draggedIdx === 'decor') {
+                const newIdx = decorItems.length;
+                decorItems.push({ type: currentDecorType, x, y });
+                createDecorElement(currentDecorType, x, y, newIdx);
+                saveDecor();
+            } else if (draggedIdx === 'move-decor') {
+                decorItems[currentDecorIdx].x = x;
+                decorItems[currentDecorIdx].y = y;
+                location.reload(); // Simple refresh to update UI
+                saveDecor();
+            } else if (isOwner && draggedIdx !== null) {
+                const items = document.querySelectorAll('.product-item');
+                items[draggedIdx].style.left = x + 'px';
+                items[draggedIdx].style.top = y + 'px';
+                layoutConfig[draggedIdx] = { x, y };
+                saveLayout();
+            }
+        }
+
+        async function saveDecor() {
+            fetch(`${API_BASE}/api/shops/save-decor`, {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ shopId, decor: decorItems })
+            });
+        }
+
+        async function saveLayout() {
+            await fetch(`${API_BASE}/api/shops/save-layout`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ shopId, layout: layoutConfig })
+            });
+        }
+
+        async function handleShopToggle() {
+            const password = document.getElementById('shopKey').value;
+            if(!password) return alert("Enter your Digital Key!");
+
+            const res = await fetch(`${API_BASE}/api/shops/toggle-status`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ shopId, password, status: !isOpen })
+            });
+            const data = await res.json();
+            if(data.success) {
+                isOpen = !isOpen;
+                updateUI();
+                alert(data.message);
+            } else {
+                alert(data.message);
+            }
+        }
+
+        window.onload = loadShopRoom;
+    </script>
+</body>
+</html>

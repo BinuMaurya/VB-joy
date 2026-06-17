@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Live Tracking - Smart Core</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/fa-fallback.css">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <style>
+        :root {
+            --neon-red: #ff4d6d;
+            --neon-blue: #00f2ff;
+            --dark-bg: #000000;
+            --glass: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: white;
+            font-family: 'Poppins', sans-serif;
+            margin: 0; padding: 20px;
+            overflow-x: hidden;
+        }
+
+        header { display: flex; align-items: center; margin-bottom: 25px; padding-top: 10px; }
+        .back-btn { font-size: 20px; cursor: pointer; margin-right: 20px; color: var(--neon-red); }
+
+        /* Product Summary Card */
+        .info-card {
+            background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0) 100%);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .product-name { font-size: 18px; font-weight: 700; color: #fff; }
+        .order-id { font-size: 11px; color: #555; letter-spacing: 1px; margin-top: 4px; }
+        .price-tag { margin-top: 15px; font-size: 22px; font-weight: 800; color: var(--neon-red); }
+
+        /* Live Timeline */
+        .timeline {
+            position: relative;
+            padding-left: 45px;
+            margin: 30px 0;
+        }
+
+        /* Animated Progress Line */
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 17px; top: 0;
+            width: 3px; height: 100%;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+
+        .progress-bar {
+            content: '';
+            position: absolute;
+            left: 17px; top: 0;
+            width: 3px; height: 0%; /* Dynamic */
+            background: linear-gradient(to bottom, var(--neon-red), var(--neon-blue));
+            box-shadow: 0 0 10px var(--neon-blue);
+            transition: 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1;
+        }
+
+        .step {
+            position: relative;
+            margin-bottom: 45px;
+            opacity: 0.2;
+            transition: 0.5s;
+            transform: translateX(-10px);
+        }
+
+        .step.active { opacity: 1; transform: translateX(0); }
+
+        /* The pulsating dot */
+        .step::before {
+            content: '';
+            position: absolute;
+            left: -35px; top: 5px;
+            width: 14px; height: 14px;
+            border-radius: 50%;
+            background: #222;
+            border: 4px solid var(--dark-bg);
+            z-index: 3;
+            transition: 0.3s;
+        }
+
+        .step.active::before {
+            background: var(--neon-blue);
+            box-shadow: 0 0 0 4px rgba(0, 242, 255, 0.2);
+        }
+
+        .step.current::before {
+            animation: pulse 1.5s infinite;
+            background: var(--neon-red);
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 77, 109, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(255, 77, 109, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 77, 109, 0); }
+        }
+
+        .step-content { display: flex; flex-direction: column; }
+        .step-title { font-weight: 700; font-size: 15px; color: #fff; }
+        .step-desc { font-size: 11px; color: #666; margin-top: 2px; line-height: 1.4; }
+        .step-time { font-size: 10px; color: var(--neon-blue); margin-top: 6px; font-weight: 600; }
+
+        .help-section {
+            background: var(--glass);
+            border-radius: 20px;
+            padding: 15px;
+            text-align: center;
+            border: 1px dashed var(--border);
+        }
+        
+        .help-btn {
+            width: 100%; padding: 16px;
+            background: var(--neon-red); border: none;
+            color: white; border-radius: 16px;
+            font-weight: 700; margin-top: 15px;
+            box-shadow: 0 5px 20px rgba(255, 77, 109, 0.3);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="back-btn" onclick="history.back()"><i class="fa-solid fa-chevron-left"></i></div>
+        <h2 style="margin:0; font-size: 20px; font-weight: 800;">Track Order</h2>
+    </header>
+
+    <div id="trackingContent">
+        <div class="info-card">
+            <div class="product-name" id="pName">Checking Status...</div>
+            <div class="order-id" id="oID">ORDER ID: #------</div>
+            <div class="price-tag" id="pPrice">₹0</div>
+        </div>
+
+        <div class="timeline">
+            <div class="progress-bar" id="progressBar"></div>
+            
+            <div class="step" id="step-placed">
+                <div class="step-content">
+                    <span class="step-title">Order Confirmed</span>
+                    <span class="step-desc">Seller has acknowledged your order.</span>
+                    <span class="step-time" id="time-placed">-- : --</span>
+                </div>
+            </div>
+
+            <div class="step" id="step-packing">
+                <div class="step-content">
+                    <span class="step-title">Packing</span>
+                    <span class="step-desc">Your item is being sanitized and packed.</span>
+                    <span class="step-time" id="time-packing">-- : --</span>
+                </div>
+            </div>
+
+            <div class="step" id="step-shipped">
+                <div class="step-content">
+                    <span class="step-title">On the Way</span>
+                    <span class="step-desc">Handed over to our delivery partner.</span>
+                    <span class="step-time" id="time-shipped">-- : --</span>
+                </div>
+            </div>
+
+            <div class="step" id="step-delivered">
+                <div class="step-content">
+                    <span class="step-title">Delivered</span>
+                    <span class="step-desc">Enjoy your new purchase!</span>
+                    <span class="step-time" id="time-delivered">-- : --</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="help-section">
+            <p style="font-size: 12px; color: #888; margin: 0;">Having issues with delivery?</p>
+            <button class="help-btn">Contact Support</button>
+        </div>
+    </div>
+
+    <script>
+       const API_BASE = "http://localhost:5002";
+const urlParams = new URLSearchParams(window.location.search);
+const orderId = urlParams.get('id');
+
+async function fetchOrderDetails() {
+    if (!orderId) {
+        document.getElementById('pName').innerText = "Order ID Missing";
+        return;
+    }
+
+    try {
+        const res = await fetch(`${API_BASE}/api/orders/${orderId}`);
+        const order = await res.json();
+
+        if(!order || order.message) throw new Error("Order not found");
+
+        document.getElementById('pName').innerText = order.productName || "Smart Core Order";
+        document.getElementById('oID').innerText = `ORDER ID: #${order._id.slice(-8).toUpperCase()}`;
+        document.getElementById('pPrice').innerText = `₹${order.totalAmount}`;
+
+        // Timeline update logic
+        updateTimeline(order.status, order.updatedAt);
+    } catch (err) {
+        console.error("Tracking error:", err);
+        document.getElementById('pName').innerText = "Unable to sync order";
+    }
+}
+
+function updateTimeline(status, lastUpdate) {
+    // API status mapping to UI IDs
+    const statusMap = {
+        'pending': 0,
+        'packing': 1,
+        'shipped': 2,
+        'delivered': 3
+    };
+
+    const uiIds = ['placed', 'packing', 'shipped', 'delivered'];
+    const currentStatus = status.toLowerCase();
+    const activeIndex = statusMap[currentStatus] ?? 0;
+
+    const timeStr = new Date(lastUpdate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const dateStr = new Date(lastUpdate).toLocaleDateString([], { day: 'numeric', month: 'short' });
+
+    uiIds.forEach((id, index) => {
+        const el = document.getElementById(`step-${id}`);
+        const timeEl = document.getElementById(`time-${id}`);
+        
+        // Remove old states
+        el.classList.remove('active', 'current');
+
+        if (index <= activeIndex) {
+            el.classList.add('active');
+            
+            if (index === activeIndex) {
+                el.classList.add('current');
+                timeEl.innerText = `${dateStr}, ${timeStr}`;
+            } else {
+                timeEl.innerText = "Completed";
+            }
+        } else {
+            timeEl.innerText = "-- : --";
+        }
+    });
+
+    // Progress bar height calculation (0%, 33%, 66%, 100%)
+    const progressHeight = (activeIndex / (uiIds.length - 1)) * 100;
+    document.getElementById('progressBar').style.height = progressHeight + "%";
+}
+
+window.onload = fetchOrderDetails; 
+    </script>
+</body>
+</html>

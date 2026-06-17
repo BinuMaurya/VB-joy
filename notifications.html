@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alerts - Smart Core</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/fa-fallback.css">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <style>
+        :root {
+            --neon-red: #ff4d6d;
+            --neon-blue: #00f2ff;
+            --dark-bg: #050508;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: white;
+            font-family: 'Poppins', sans-serif;
+            margin: 0; padding: 20px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .clear-all {
+            font-size: 11px;
+            color: var(--neon-red);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+        }
+
+        /* Notification Card */
+        .notif-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 15px;
+            margin-bottom: 12px;
+            display: flex;
+            gap: 15px;
+            position: relative;
+            transition: 0.3s;
+            animation: slideIn 0.4s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .notif-card.unread {
+            border-left: 3px solid var(--neon-blue);
+            background: rgba(0, 242, 255, 0.03);
+        }
+
+        .icon-box {
+            width: 45px;
+            height: 45px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .icon-order { background: rgba(0, 242, 255, 0.1); color: var(--neon-blue); }
+        .icon-promo { background: rgba(255, 77, 109, 0.1); color: var(--neon-red); }
+
+        .content h4 { margin: 0; font-size: 14px; font-weight: 600; }
+        .content p { margin: 4px 0 0 0; font-size: 11px; color: #888; line-height: 1.4; }
+        .time { font-size: 9px; color: #555; margin-top: 8px; display: block; }
+
+        /* Empty State */
+        #emptyState {
+            text-align: center;
+            padding: 100px 20px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h2 style="margin:0; font-size: 22px;">Inbox</h2>
+        <span class="clear-all" onclick="clearNotifications()">Clear All</span>
+    </div>
+
+    <div id="notifContainer">
+        </div>
+
+    <div id="emptyState">
+        <i class="fa-solid fa-bell-slash" style="font-size: 40px; color: #222;"></i>
+        <p style="color: #444; margin-top: 15px;">All caught up!</p>
+    </div>
+
+    <script>
+      const API_BASE = "http://localhost:5002";
+const user = JSON.parse(localStorage.getItem('user'));
+
+async function loadNotifications() {
+    const container = document.getElementById('notifContainer');
+    const emptyState = document.getElementById('emptyState');
+
+    if (!user) {
+        container.innerHTML = "<p style='text-align:center;'>Please login to see alerts.</p>";
+        return;
+    }
+
+    try {
+        // Backend se user ki notifications lana
+        const res = await fetch(`${API_BASE}/api/notifications/${user._id || user.id}`);
+        const notifications = await res.json();
+
+        if (!notifications || notifications.length === 0) {
+            emptyState.style.display = 'block';
+            container.innerHTML = '';
+            return;
+        }
+
+        emptyState.style.display = 'none';
+        container.innerHTML = notifications.map(n => `
+            <div class="notif-card ${n.isRead ? '' : 'unread'}" onclick="markAsRead('${n._id}')">
+                <div class="icon-box ${n.type === 'order' ? 'icon-order' : 'icon-promo'}">
+                    <i class="fa-solid ${n.type === 'order' ? 'fa-box' : 'fa-bolt'}"></i>
+                </div>
+                <div class="content">
+                    <h4>${n.title}</h4>
+                    <p>${n.message}</p>
+                    <span class="time">${formatTime(n.createdAt)}</span>
+                </div>
+            </div>
+        `).join('');
+    } catch (err) {
+        console.error("Notif Error:", err);
+        // Fallback to demo if server fails
+        container.innerHTML = "<p style='text-align:center; color:#555;'>Notification server unreachable.</p>";
+    }
+}
+
+// Time ko "2 mins ago" format mein badalne ke liye
+function formatTime(date) {
+    const seconds = Math.floor((new Date() - new Date(date)) / 1000);
+    let interval = Math.floor(seconds / 3600);
+    if (interval > 1) return interval + " hours ago";
+    interval = Math.floor(seconds / 60);
+    if (interval > 1) return interval + " mins ago";
+    return "Just now";
+}
+
+async function clearNotifications() {
+    if (!confirm("Clear all notifications?")) return;
+    try {
+        await fetch(`${API_BASE}/api/notifications/clear/${user._id}`, { method: 'DELETE' });
+        loadNotifications();
+    } catch (err) { alert("Failed to clear notifications"); }
+}
+
+window.onload = loadNotifications;
+    </script>
+</body>
+</html>

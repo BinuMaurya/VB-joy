@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Discover - Smart Core</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --neon-red: #ff4d6d;
+            --dark-bg: #0f0f15;
+            --card-bg: #1c1c24;
+            --glass: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: white;
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            padding-bottom: 80px;
+        }
+
+        /* Search Header */
+        .search-header {
+            padding: 20px;
+            background: var(--dark-bg);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .search-bar {
+            display: flex;
+            background: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            padding: 12px 15px;
+            align-items: center;
+        }
+
+        .search-bar input {
+            background: none;
+            border: none;
+            color: white;
+            margin-left: 10px;
+            width: 100%;
+            outline: none;
+        }
+
+        /* Categories Horizontal Scroll */
+        .categories {
+            display: flex;
+            gap: 15px;
+            overflow-x: auto;
+            padding: 10px 20px;
+            scrollbar-width: none;
+        }
+
+        .cat-item {
+            min-width: 80px;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        .cat-icon {
+            width: 60px;
+            height: 60px;
+            background: var(--card-bg);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin-bottom: 5px;
+            border: 1px solid var(--border);
+        }
+
+        .cat-item.active .cat-icon {
+            border-color: var(--neon-red);
+            box-shadow: 0 0 10px rgba(255, 77, 109, 0.3);
+        }
+
+        /* Shop List */
+        .shop-list { padding: 20px; }
+        .shop-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            border: 1px solid var(--border);
+            display: flex;
+            height: 120px;
+        }
+
+        .shop-banner { width: 40%; object-fit: cover; }
+        .shop-info { padding: 15px; flex: 1; position: relative; }
+        .shop-name { font-weight: bold; font-size: 16px; margin-bottom: 5px; }
+        .shop-meta { font-size: 12px; color: #888; }
+        .distance-tag {
+            position: absolute;
+            bottom: 15px;
+            right: 15px;
+            background: rgba(255, 77, 109, 0.1);
+            color: var(--neon-red);
+            padding: 4px 10px;
+            border-radius: 10px;
+            font-size: 10px;
+            font-weight: bold;
+        }
+
+        /* Nav (Buyer) */
+        .nav-bottom {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-around;
+            padding: 15px 0;
+            background: #16161e;
+            border-top: 1px solid var(--border);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="search-header">
+        <div class="search-bar">
+            <span>🔍</span>
+            <input type="text" id="searchInput" placeholder="Search shops or products..." onkeyup="searchShops()">
+        </div>
+    </div>
+
+    <div class="categories">
+        <div class="cat-item active" onclick="filterCategory('All')">
+            <div class="cat-icon">🏪</div>
+            <span style="font-size: 11px;">All</span>
+        </div>
+        <div class="cat-item" onclick="filterCategory('Clothing')">
+            <div class="cat-icon">👕</div>
+            <span style="font-size: 11px;">Fashion</span>
+        </div>
+        <div class="cat-item" onclick="filterCategory('Groceries')">
+            <div class="cat-icon">🍎</div>
+            <span style="font-size: 11px;">Groceries</span>
+        </div>
+        <div class="cat-item" onclick="filterCategory('Electronics')">
+            <div class="cat-icon">⚡</div>
+            <span style="font-size: 11px;">Electronics</span>
+        </div>
+    </div>
+
+    <div class="shop-list" id="shopList">
+        </div>
+
+    <nav class="nav-bottom">
+        <a href="index.html" style="text-decoration:none">📱</a>
+        <a href="shops.html" style="text-decoration:none; filter: drop-shadow(0 0 5px var(--neon-red)); opacity: 1;">🏪</a>
+        <a href="orders.html" style="text-decoration:none">🛍️</a>
+        <a href="profile.html" style="text-decoration:none">👤</a>
+    </nav>
+<script>
+    const API_BASE = "http://localhost:5002";
+    let allShops = [];
+    let userCoords = null;
+
+    // 1. Get User Location for Distance calculation
+    function getUserLocation() {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(pos => {
+                userCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+                fetchShops(); // Location milne ke baad shops fetch karein
+            }, () => fetchShops()); // Error ho toh bina location ke load karein
+        } else { fetchShops(); }
+    }
+
+    async function fetchShops() {
+        const list = document.getElementById('shopList');
+        list.innerHTML = "<p style='text-align:center; opacity:0.5;'>Finding shops near you...</p>";
+
+        try {
+            // Backend se shops mangwayein
+            const res = await fetch(`${API_BASE}/api/shops/all`);
+            allShops = await res.json();
+            renderShops(allShops);
+        } catch (err) {
+            console.error("Fetch Error:", err);
+            list.innerHTML = "<p style='text-align:center;'>Unable to load shops. Check connection.</p>";
+        }
+    }
+
+    // Haversine formula for distance (Optional: Agar backend se distance na aaye)
+    function calculateDistance(lat1, lon1, lat2, lon2) {
+        const R = 6371; // Earth's radius in km
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+        const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                  Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                  Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        const d = R * c;
+        return d < 1 ? `${Math.round(d * 1000)}m` : `${d.toFixed(1)}km`;
+    }
+
+    function renderShops(shops) {
+        const list = document.getElementById('shopList');
+        if (shops.length === 0) {
+            list.innerHTML = "<p style='text-align:center; padding:50px;'>No shops found.</p>";
+            return;
+        }
+
+        list.innerHTML = shops.map(shop => {
+            let distanceStr = "Near you";
+            if (userCoords && shop.location) {
+                // MongoDB coordinates [lng, lat] hote hain
+                distanceStr = calculateDistance(userCoords.lat, userCoords.lng, shop.location.coordinates[1], shop.location.coordinates[0]);
+            }
+
+            return `
+                <div class="shop-card" onclick="window.location.href='shop-details.html?id=${shop._id}'">
+                    <img src="${shop.bannerUrl ? API_BASE + shop.bannerUrl : 'https://via.placeholder.com/150'}" 
+                         class="shop-banner" 
+                         onerror="this.src='https://via.placeholder.com/150'">
+                    <div class="shop-info">
+                        <div class="shop-name">${shop.name}</div>
+                        <div class="shop-meta">⭐ ${shop.rating || '4.5'} • ${shop.category}</div>
+                        <div class="shop-meta">${shop.address ? shop.address.substring(0, 30) + '...' : 'Local Market'}</div>
+                        <div class="distance-tag">${distanceStr} away</div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function filterCategory(cat) {
+        // UI Tabs Update
+        document.querySelectorAll('.cat-item').forEach(i => i.classList.remove('active'));
+        event.currentTarget.classList.add('active');
+        
+        if(cat === 'All') return renderShops(allShops);
+        
+        // Match both exact and partial category names
+        const filtered = allShops.filter(s => s.category.toLowerCase().includes(cat.toLowerCase()));
+        renderShops(filtered);
+    }
+
+    function searchShops() {
+        const query = document.getElementById('searchInput').value.toLowerCase();
+        const filtered = allShops.filter(s => 
+            s.name.toLowerCase().includes(query) || 
+            s.category.toLowerCase().includes(query)
+        );
+        renderShops(filtered);
+    }
+
+    window.onload = getUserLocation;
+</script>
+</body>
+</html>
